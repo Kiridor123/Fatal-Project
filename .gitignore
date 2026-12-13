@@ -1,0 +1,50 @@
+# Build outputs & caches
+/build/
+/out/
+src/platform/android/.gradle/
+src/platform/android/app/.cxx/
+src/platform/android/app/build/
+src/platform/android/local.properties
+*.zip
+*.pdb
+*.exe
+*.dll
+*.apk
+*.obj
+*.o
+
+# Generated recompiled output (regenerated from assets/default.xbe + config/game.toml)
+/src/recompiled/generated/
+
+# User-owned game files & extracted textures
+/assets/
+/extracted_textures/
+/saves/
+/textures/
+/textures extracted/
+*.iso
+*.xiso
+*.xbe
+*.log
+*.dmp
+*.keystore
+*.jks
+
+# Local portable toolchains (LLVM, Android SDK/NDK/JDK/Gradle)
+/extern/toolchains/
+
+# Runtime & user files
+settings.toml
+shader_cache_*.bin
+*.cache
+/logs/
+/hdd/
+/CrashDumps/
+
+# Editors & Python cache
+.vs/
+.vscode/
+.idea/
+.local
+__pycache__/
+*.pyc
