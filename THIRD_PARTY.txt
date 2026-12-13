@@ -1,0 +1,51 @@
+Third-Party Software & Licenses — Fatal Project
+===============================================
+
+Fatal Project is licensed under the MIT License (see LICENSE).
+It builds upon and bundles/uses the following open-source projects:
+
+1. XboxXBE-Recomp SDK (extern/xbox-xbe-recomp/)
+   - Copyright (c) 2026 TGP482
+   - License: MIT License (see extern/xbox-xbe-recomp/LICENSE)
+   - Full upstream third-party notices: extern/xbox-xbe-recomp/THIRD_PARTY.txt
+
+2. stb_image.h (extern/third-party/stb_image.h)
+   - Sean Barrett & contributors (https://github.com/nothings/stb)
+   - License: Dual-licensed under MIT License / Public Domain (Unlicense)
+
+3. Dear ImGui (v1.91.x)
+   - Copyright (c) 2014-2024 Omar Cornut (https://github.com/ocornut/imgui)
+   - License: MIT License
+
+4. toml++ (v3.4.0)
+   - Copyright (c) Mark Gillard (https://github.com/marzer/tomlplusplus)
+   - License: MIT License
+
+5. SDL 3 (Windows runtime / SDK dependency)
+   - Copyright (c) 1997-2026 Sam Lantinga (https://github.com/libsdl-org/SDL)
+   - License: zlib License
+
+6. DirectX Shader Compiler (DXC: dxcompiler.dll, dxil.dll)
+   - Microsoft / LLVM Team (https://github.com/microsoft/DirectXShaderCompiler)
+   - License: University of Illinois / NCSA Open Source License
+
+7. Vulkan-Headers
+   - Khronos Group (https://github.com/KhronosGroup/Vulkan-Headers)
+   - License: Apache License 2.0 / MIT
+
+8. shaderc / glslang / SPIRV-Tools (Android NDK static runtime shader compiler)
+   - Google / Khronos Group
+   - License: Apache License 2.0 / BSD-3-Clause
+
+9. Zydis / Zycore (recompiler build tool)
+   - Copyright (c) Florian Bernd, Joel Hoener
+   - License: MIT License
+
+10. LLVM / Clang / LLD (optional build toolchain)
+    - License: Apache License 2.0 with LLVM Exception (see extern/xbox-xbe-recomp/tools/LLVM-LICENSE.txt)
+
+Legal Disclaimer
+----------------
+This project is an independent static recompilation runtime and contains NO copyrighted
+game assets, ROM images, audio, textures, or proprietary console firmware. All trademarks
+and original game copyrights belong to their respective owners.

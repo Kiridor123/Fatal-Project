@@ -39,7 +39,9 @@ copy /y "%PC_BUILD%\dxil.dll" "%STAGE_PKG%\" >nul
 for %%f in (msvcp140 vcruntime140 vcruntime140_1) do copy /y "%VCRUNTIME%\%%f.dll" "%STAGE_PKG%\" >nul
 
 rem Licenses & quickstart README
-if exist "%SDK%\THIRD_PARTY.txt" copy /y "%SDK%\THIRD_PARTY.txt" "%STAGE_PKG%\THIRD_PARTY.txt" >nul
+if exist "%ROOT%\LICENSE" copy /y "%ROOT%\LICENSE" "%STAGE_PKG%\LICENSE" >nul
+if exist "%ROOT%\THIRD_PARTY.txt" copy /y "%ROOT%\THIRD_PARTY.txt" "%STAGE_PKG%\THIRD_PARTY.txt" >nul
+if exist "%SDK%\THIRD_PARTY.txt" copy /y "%SDK%\THIRD_PARTY.txt" "%STAGE_PKG%\THIRD_PARTY_SDK.txt" >nul
 copy /y "%ROOT%\README.md" "%STAGE_PKG%\README.md" >nul
 
 rem Refresh unpacked folder in-place without deleting user ROM / config / saves if present
