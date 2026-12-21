@@ -2,6 +2,7 @@
 #include <android/log.h>
 #include <android/native_window_jni.h>
 #include <jni.h>
+#include <sys/system_properties.h>
 
 #include <algorithm>
 #include <atomic>
@@ -216,7 +217,66 @@ namespace app {
 namespace {
 Settings g_settings;
 std::recursive_mutex g_ui_lock;
+std::mutex g_gpu_name_lock;
+std::string g_gpu_name;
+std::atomic<uint32_t> g_bb_w{1280};
+std::atomic<uint32_t> g_bb_h{720};
+std::atomic<int> g_force43_frames{0};
 }  // namespace
+
+bool UiSpanish() {
+    uint32_t pref = g_settings.ui_language;
+    if (pref == 1) return false;
+    if (pref == 2) return true;
+    static const bool s_os_es = [] {
+        char prop[PROP_VALUE_MAX] = {};
+        if (__system_property_get("persist.sys.locale", prop) <= 0) {
+            __system_property_get("ro.product.locale", prop);
+        }
+        return prop[0] == 'e' && prop[1] == 's';
+    }();
+    return s_os_es;
+}
+
+void SetGpuName(const char* name) {
+    std::lock_guard<std::mutex> lock(g_gpu_name_lock);
+    g_gpu_name = name ? name : "";
+}
+
+std::string GpuName() {
+    std::lock_guard<std::mutex> lock(g_gpu_name_lock);
+    return g_gpu_name;
+}
+
+void SetBackbufferSize(uint32_t w, uint32_t h) {
+    if (w > 0 && h > 0) {
+        g_bb_w.store(w, std::memory_order_relaxed);
+        g_bb_h.store(h, std::memory_order_relaxed);
+    }
+}
+
+float CurrentTargetAspect() {
+    uint32_t ar = g_settings.aspect_ratio;
+    if (ar == 0) return 4.0f / 3.0f;
+    if (ar == 1) return 16.0f / 9.0f;
+    uint32_t w = g_bb_w.load(std::memory_order_relaxed);
+    uint32_t h = g_bb_h.load(std::memory_order_relaxed);
+    if (w > 0 && h > 0) return std::clamp(float(w) / float(h), 4.0f / 3.0f, 3.6f);
+    return 16.0f / 9.0f;
+}
+
+void NotifyForce43Overlay() {
+    g_force43_frames.store(3, std::memory_order_relaxed);
+}
+
+bool IsForce43Overlay() {
+    return g_force43_frames.load(std::memory_order_relaxed) > 0;
+}
+
+void TickForce43Overlay() {
+    int cur = g_force43_frames.load(std::memory_order_relaxed);
+    while (cur > 0 && !g_force43_frames.compare_exchange_weak(cur, cur - 1, std::memory_order_relaxed)) {}
+}
 
 Renderer DefaultRenderer() { return Renderer::Vulkan; }
 Settings& Get() { return g_settings; }
@@ -297,6 +357,8 @@ void Load() {
         if (auto v = tbl["aniso"].value<int64_t>()) g_settings.aniso = uint32_t(*v);
         if (auto v = tbl["custom_textures"].value<bool>()) g_settings.custom_textures = *v;
         if (auto v = tbl["audio_output"].value<int64_t>()) g_settings.audio_output = uint32_t(*v);
+        if (auto v = tbl["ui_language"].value<int64_t>()) g_settings.ui_language = std::min<uint32_t>(uint32_t(*v), 2u);
+        if (auto v = tbl["miku_jp_model"].value<bool>()) g_settings.miku_jp_model = *v;
 
         auto& mc = pz_android::Config();
         if (auto v = tbl["xbox_language"].value<int64_t>()) mc.xbox_language = uint32_t(*v);
@@ -339,6 +401,8 @@ void Save() {
     tbl.insert_or_assign("aniso", int64_t(g_settings.aniso));
     tbl.insert_or_assign("custom_textures", g_settings.custom_textures);
     tbl.insert_or_assign("audio_output", int64_t(g_settings.audio_output));
+    tbl.insert_or_assign("ui_language", int64_t(g_settings.ui_language));
+    tbl.insert_or_assign("miku_jp_model", g_settings.miku_jp_model);
 
     const auto& mc = pz_android::Config();
     tbl.insert_or_assign("xbox_language", int64_t(mc.xbox_language));
@@ -380,7 +444,7 @@ const GameInfo kGame = {
     nullptr,
     nullptr,
     nullptr,
-    nullptr,
+    ApplyGameImagePatches,
     nullptr,
     nullptr,
 };
@@ -402,6 +466,7 @@ JNIEXPORT void JNICALL Java_com_fatalproject_recomp_MainActivity_nativeInit(JNIE
     fs::create_directories(fs::path(pz_android::g_data_dir) / "saves", ec);
     fs::create_directories(fs::path(pz_android::g_data_dir) / "textures", ec);
     fs::create_directories(fs::path(pz_android::g_data_dir) / "textures extracted", ec);
+    fs::create_directories(fs::path(pz_android::g_data_dir) / "mods", ec);
 
     logx::Init((fs::path(pz_android::g_data_dir) / "config").string(), "fatalproject");
     app::Load();

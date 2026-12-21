@@ -64,30 +64,34 @@ int g_capture_pad_idx = -1;
 Clock::time_point g_last_touch_time = Clock::now();
 uint32_t g_last_sw = 1280, g_last_sh = 720;
 
+inline const char* T(const char* en, const char* es) { return app::UiSpanish() ? es : en; }
+
 struct ResPreset {
-    const char* label;
+    const char* label_en;
+    const char* label_es;
     uint32_t w, h;
 };
 constexpr ResPreset kResolutions[] = {
-    {"Nativa (Pantalla)", 0, 0},
-    {"480p (854x480)", 854, 480},
-    {"640p (1138x640)", 1138, 640},
-    {"720p (1280x720)", 1280, 720},
-    {"1080p (1920x1080)", 1920, 1080},
-    {"1440p (2560x1440)", 2560, 1440},
-    {"2160p (3840x2160)", 3840, 2160},
+    {"Native (Screen)", "Nativa (Pantalla)", 0, 0},
+    {"480p (854x480)", "480p (854x480)", 854, 480},
+    {"640p (1138x640)", "640p (1138x640)", 1138, 640},
+    {"720p (1280x720)", "720p (1280x720)", 1280, 720},
+    {"1080p (1920x1080)", "1080p (1920x1080)", 1920, 1080},
+    {"1440p (2560x1440)", "1440p (2560x1440)", 2560, 1440},
+    {"2160p (3840x2160)", "2160p (3840x2160)", 3840, 2160},
 };
 
 struct LangOption {
     uint32_t id;
-    const char* label;
+    const char* label_en;
+    const char* label_es;
 };
 constexpr LangOption kLanguages[] = {
-    {5, "Espanol (Subtitulos ON)"},
-    {1, "English"},
-    {4, "Francais (Subtitulos ON)"},
-    {3, "Deutsch (Subtitulos ON)"},
-    {6, "Italiano (Subtitulos ON)"},
+    {1, "English (no original subs)", "English (sin subtitulos orig.)"},
+    {5, "Espanol (Subtitles ON)", "Espanol (Subtitulos ON)"},
+    {4, "Francais (Subtitles ON)", "Francais (Subtitulos ON)"},
+    {3, "Deutsch (Subtitles ON)", "Deutsch (Subtitulos ON)"},
+    {6, "Italiano (Subtitles ON)", "Italiano (Subtitulos ON)"},
 };
 
 // Control geometry helpers (in screen pixels)
@@ -121,13 +125,20 @@ const char* ControlShortLabel(int id) {
 }
 
 const char* ControlFullName(int id) {
-    static const char* kFull[kCtrlCount] = {
+    static const char* kFullEn[kCtrlCount] = {
+        "Left Stick", "D-Pad Up", "D-Pad Down",
+        "D-Pad Left", "D-Pad Right", "A Button", "B Button",
+        "X Button", "Y Button", "RB Button", "LB Button",
+        "LT Trigger", "RT Trigger", "Start", "Back"
+    };
+    static const char* kFullEs[kCtrlCount] = {
         "Stick Izquierdo", "Cruceta Arriba", "Cruceta Abajo",
         "Cruceta Izquierda", "Cruceta Derecha", "Boton A", "Boton B",
         "Boton X", "Boton Y", "Boton RB", "Boton LB",
         "Gatillo LT", "Gatillo RT", "Start", "Back"
     };
-    return (id >= 0 && id < kCtrlCount) ? kFull[id] : "?";
+    if (id < 0 || id >= kCtrlCount) return "?";
+    return app::UiSpanish() ? kFullEs[id] : kFullEn[id];
 }
 
 ImU32 ControlAccent(int id, uint8_t alpha) {
@@ -615,19 +626,20 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
     if (g_edit_mode) {
         ImGui::SetNextWindowPos(ImVec2(sw * 0.5f, sh * 0.02f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
         ImGui::SetNextWindowSize(ImVec2(std::min(sw * 0.90f, 820.0f), 0));
-        if (ImGui::Begin("Editor Tactil", nullptr,
+        if (ImGui::Begin("Editor Tactil###fp_touch_ed", nullptr,
                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                              ImGuiWindowFlags_NoTitleBar)) {
-            ImGui::Text("Arrastra cualquier boton en pantalla | Seleccionado: %s", ControlFullName(g_edit_selected));
+            ImGui::Text(T("Drag any button on screen | Selected: %s", "Arrastra cualquier boton en pantalla | Seleccionado: %s"),
+                        ControlFullName(g_edit_selected));
             ImGui::SetNextItemWidth(220.0f);
-            ImGui::SliderFloat("Tamano", &cfg.controls[g_edit_selected].scale, 0.50f, 2.00f, "%.2fx");
+            ImGui::SliderFloat(T("Size", "Tamano"), &cfg.controls[g_edit_selected].scale, 0.50f, 2.00f, "%.2fx");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(180.0f);
-            ImGui::SliderFloat("Opacidad", &cfg.touch_opacity, 0.15f, 1.00f, "%.0f%%");
+            ImGui::SliderFloat(T("Opacity", "Opacidad"), &cfg.touch_opacity, 0.15f, 1.00f, "%.0f%%");
             ImGui::SameLine();
-            if (ImGui::Button("Restaurar")) ResetDefaultTouchLayout();
+            if (ImGui::Button(T("Reset", "Restaurar"))) ResetDefaultTouchLayout();
             ImGui::SameLine();
-            if (ImGui::Button("Guardar y Salir")) {
+            if (ImGui::Button(T("Save & Exit", "Guardar y Salir"))) {
                 app::Save();
                 g_edit_mode = false;
                 g_menu_open = true;
@@ -640,27 +652,34 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
     if (!AssetsFound() && !g_menu_open && !g_edit_mode) {
         ImGui::SetNextWindowPos(ImVec2(sw * 0.5f, sh * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(std::min(sw * 0.84f, 760.0f), 0));
-        if (ImGui::Begin("Fatal Project - Archivos del Juego", nullptr,
+        if (ImGui::Begin(T("Fatal Project - Game Files###fp_assets", "Fatal Project - Archivos del Juego###fp_assets"), nullptr,
                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
-            ImGui::TextWrapped("Bienvenido a Fatal Project (Android 64-bit).");
+            ImGui::TextWrapped("%s", T("Welcome to Fatal Project (Android 64-bit).", "Bienvenido a Fatal Project (Android 64-bit)."));
             ImGui::Spacing();
             ImGui::TextWrapped("%s", StatusMessage().c_str());
             ImGui::Spacing();
-            ImGui::TextWrapped("Tambien puedes pulsar el icono de engranaje (arriba izquierda) para configurar "
-                               "graficos, controles tactiles, mando y texturas personalizadas.");
+            ImGui::TextWrapped("%s", T(
+                "You can also tap the top-left gear icon to configure graphics, touch controls, gamepad, textures and mods.",
+                "Tambien puedes pulsar el icono de engranaje (arriba izquierda) para configurar graficos, controles tactiles, mando, texturas y mods."));
             ImGui::Spacing();
-            if (ImGui::Button("Abrir Configuracion", ImVec2(240, 44))) g_menu_open = true;
+            if (ImGui::Button(T("Open Settings", "Abrir Configuracion"), ImVec2(240, 44))) g_menu_open = true;
         }
         ImGui::End();
     }
 
-    // 7. Lightweight Settings UI (Graficos / Controles / Texturas)
+    // 7. Lightweight Settings UI (Graphics / Controls / Textures & Mods)
     if (g_menu_open && !g_edit_mode) {
+        const bool es = app::UiSpanish();
         ImGui::SetNextWindowPos(ImVec2(sw * 0.5f, sh * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(std::min(sw * 0.88f, 820.0f), std::min(sh * 0.84f, 600.0f)),
                                  ImGuiCond_Always);
-        if (ImGui::Begin("Fatal Project - Configuracion (Android 64-bit)", &g_menu_open,
-                         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize)) {
+        if (ImGui::Begin(es ? "Fatal Project - Configuracion (Android 64-bit)###fp_and_cfg"
+                            : "Fatal Project - Settings (Android 64-bit)###fp_and_cfg",
+                         &g_menu_open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize)) {
+            std::string gpu_name = app::GpuName();
+            if (!gpu_name.empty()) {
+                ImGui::TextDisabled("GPU: %s (Vulkan)", gpu_name.c_str());
+            }
             // Large touch-friendly tab selector buttons (instant response on first tap)
             float avail_w = ImGui::GetContentRegionAvail().x;
             float tab_w = (avail_w - 16.0f) / 3.0f;
@@ -679,17 +698,25 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                 }
                 ImGui::PopStyleColor(2);
             };
-            TabBtn(0, "Graficos");
+            TabBtn(0, T("Graphics###at0", "Graficos###at0"));
             ImGui::SameLine(0.0f, 8.0f);
-            TabBtn(1, "Controles");
+            TabBtn(1, T("Controls###at1", "Controles###at1"));
             ImGui::SameLine(0.0f, 8.0f);
-            TabBtn(2, "Texturas");
+            TabBtn(2, T("Textures & Mods###at2", "Texturas y Mods###at2"));
             ImGui::Separator();
 
             if (ImGui::BeginChild("AndroidTabBody", ImVec2(0.0f, -52.0f), false)) {
-                // ---------------- TAB 1: GRAFICOS ----------------
+                // ---------------- TAB 1: GRAPHICS ----------------
                 if (g_active_tab == 0) {
                     ImGui::Spacing();
+                    const char* ui_langs_en[] = {"Auto (System)", "English", "Espanol"};
+                    const char* ui_langs_es[] = {"Auto (Sistema)", "English", "Espanol"};
+                    int cur_uil = int(std::min(set.ui_language, 2u));
+                    if (ImGui::Combo(T("Menu Language", "Idioma del Menu"), &cur_uil, es ? ui_langs_es : ui_langs_en, 3)) {
+                        set.ui_language = uint32_t(cur_uil);
+                        app::Save();
+                    }
+
                     int res_idx = 0;
                     for (int i = 0; i < int(std::size(kResolutions)); i++) {
                         if (kResolutions[i].w == set.width && kResolutions[i].h == set.height) {
@@ -697,9 +724,10 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                             break;
                         }
                     }
-                    if (ImGui::BeginCombo("Resolucion", kResolutions[res_idx].label)) {
+                    auto res_lbl = [&](int i) { return es ? kResolutions[i].label_es : kResolutions[i].label_en; };
+                    if (ImGui::BeginCombo(T("Resolution", "Resolucion"), res_lbl(res_idx))) {
                         for (int i = 0; i < int(std::size(kResolutions)); i++) {
-                            if (ImGui::Selectable(kResolutions[i].label, i == res_idx)) {
+                            if (ImGui::Selectable(res_lbl(i), i == res_idx)) {
                                 set.width = kResolutions[i].w;
                                 set.height = kResolutions[i].h;
                                 app::Save();
@@ -708,11 +736,13 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                         ImGui::EndCombo();
                     }
 
-                    static const char* kAspects[] = {"4:3 (Original)", "16:9 (Panoramico Hor+)", "Pantalla Completa (Sin estirar)"};
+                    const char* aspects_en[] = {"4:3 (Original)", "16:9 (Widescreen Hor+)", "Fullscreen (Unstretched Hor+)"};
+                    const char* aspects_es[] = {"4:3 (Original)", "16:9 (Panoramico Hor+)", "Pantalla Completa (Sin estirar)"};
+                    const char** aspects = es ? aspects_es : aspects_en;
                     int ar = int(std::min(set.aspect_ratio, 2u));
-                    if (ImGui::BeginCombo("Relacion de Aspecto", kAspects[ar])) {
+                    if (ImGui::BeginCombo(T("Aspect Ratio", "Relacion de Aspecto"), aspects[ar])) {
                         for (int i = 0; i < 3; i++) {
-                            if (ImGui::Selectable(kAspects[i], i == ar)) {
+                            if (ImGui::Selectable(aspects[i], i == ar)) {
                                 set.aspect_ratio = uint32_t(i);
                                 app::Save();
                             }
@@ -721,37 +751,41 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                     }
 
                     int rp = int(set.render_percent);
-                    if (ImGui::SliderInt("Escala Interna", &rp, 50, 200, "%d%%")) {
+                    if (ImGui::SliderInt(T("Internal Scale", "Escala Interna"), &rp, 50, 200, "%d%%")) {
                         set.render_percent = uint32_t(rp);
                         app::Save();
                     }
 
-                    if (ImGui::Checkbox("Sincronizacion Vertical (VSync)", &set.vsync)) app::Save();
+                    if (ImGui::Checkbox(T("Vertical Sync (VSync)", "Sincronizacion Vertical (VSync)"), &set.vsync)) app::Save();
 
-                    static const char* kAniso[] = {"Desactivado (Mas FPS)", "2x", "4x", "8x", "16x"};
+                    const char* aniso_en[] = {"Off (Best FPS)", "2x", "4x", "8x", "16x"};
+                    const char* aniso_es[] = {"Desactivado (Mas FPS)", "2x", "4x", "8x", "16x"};
                     static const uint32_t kAnisoV[] = {0, 2, 4, 8, 16};
                     int ai = 0;
                     for (int i = 0; i < 5; i++)
                         if (kAnisoV[i] == set.aniso) ai = i;
-                    if (ImGui::Combo("Filtrado Anisotropico", &ai, kAniso, 5)) {
+                    if (ImGui::Combo(T("Anisotropic Filtering", "Filtrado Anisotropico"), &ai, es ? aniso_es : aniso_en, 5)) {
                         set.aniso = kAnisoV[ai];
                         app::Save();
                     }
 
                     ImGui::Separator();
-                    if (ImGui::Checkbox("Mostrar FPS y Temperatura en pantalla (sin borde)", &cfg.show_fps_temp_hud)) {
+                    if (ImGui::Checkbox(T("Show borderless FPS & Phone Temperature", "Mostrar FPS y Temperatura en pantalla (sin borde)"),
+                                        &cfg.show_fps_temp_hud)) {
                         app::Save();
                     }
-                    ImGui::TextDisabled("Ejemplo: 60 FPS / 40 C en esquina inferior izquierda");
+                    ImGui::TextDisabled("%s", T("Example: 60 FPS / 40 C in the bottom-left corner",
+                                                "Ejemplo: 60 FPS / 40 C en esquina inferior izquierda"));
 
                     ImGui::Separator();
                     int lang_idx = 0;
                     for (int i = 0; i < int(std::size(kLanguages)); i++) {
                         if (kLanguages[i].id == cfg.xbox_language) lang_idx = i;
                     }
-                    if (ImGui::BeginCombo("Idioma del Juego", kLanguages[lang_idx].label)) {
+                    auto lang_lbl = [&](int i) { return es ? kLanguages[i].label_es : kLanguages[i].label_en; };
+                    if (ImGui::BeginCombo(T("Game Language", "Idioma del Juego"), lang_lbl(lang_idx))) {
                         for (int i = 0; i < int(std::size(kLanguages)); i++) {
-                            if (ImGui::Selectable(kLanguages[i].label, i == lang_idx)) {
+                            if (ImGui::Selectable(lang_lbl(i), i == lang_idx)) {
                                 cfg.xbox_language = kLanguages[i].id;
                                 kernel::SetLanguage(cfg.xbox_language);
                                 app::Save();
@@ -760,19 +794,29 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                         ImGui::EndCombo();
                     }
 
-                    static const char* kAudio[] = {"Estereo (Auto)", "Estereo", "Surround", "Mono"};
+                    const char* miku_en[] = {"Western (Default)", "Japanese (Original)"};
+                    const char* miku_es[] = {"Occidental (Por defecto)", "Japones (Original)"};
+                    int cur_miku = set.miku_jp_model ? 1 : 0;
+                    if (ImGui::Combo(T("Miku 3D Model (restart)", "Modelo 3D de Miku (reiniciar)"), &cur_miku,
+                                     es ? miku_es : miku_en, 2)) {
+                        set.miku_jp_model = (cur_miku == 1);
+                        app::Save();
+                    }
+
+                    const char* audio_en[] = {"Stereo (Auto)", "Stereo", "Surround", "Mono"};
+                    const char* audio_es[] = {"Estereo (Auto)", "Estereo", "Surround", "Mono"};
                     int au = int(std::min<uint32_t>(set.audio_output, 3));
-                    if (ImGui::Combo("Audio (AAudio)", &au, kAudio, 4)) {
+                    if (ImGui::Combo("Audio (AAudio)", &au, es ? audio_es : audio_en, 4)) {
                         set.audio_output = uint32_t(au);
                         audio::SetOutputMode(set.audio_output);
                         app::Save();
                     }
                 }
 
-                // ---------------- TAB 2: CONTROLES ----------------
+                // ---------------- TAB 2: CONTROLS ----------------
                 if (g_active_tab == 1) {
                     ImGui::Spacing();
-                    ImGui::Text("Ocultar boton de engranaje tras inactividad:");
+                    ImGui::Text("%s", T("Auto-hide gear button after inactivity:", "Ocultar boton de engranaje tras inactividad:"));
                     auto GearBtn = [&](uint32_t sec, const char* lbl) {
                         bool active = (cfg.gear_hide_seconds == sec);
                         if (active) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.24f, 0.52f, 0.85f, 1.0f));
@@ -789,32 +833,35 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                     GearBtn(10, "10s");
 
                     ImGui::Separator();
-                    if (ImGui::Checkbox("Mostrar controles tactiles Xbox en pantalla", &cfg.show_touch_controls)) {
+                    if (ImGui::Checkbox(T("Show on-screen Xbox touch controls", "Mostrar controles tactiles Xbox en pantalla"),
+                                        &cfg.show_touch_controls)) {
                         app::Save();
                     }
                     int op_pct = int(std::lround(cfg.touch_opacity * 100.0f));
-                    if (ImGui::SliderInt("Opacidad botones tactiles", &op_pct, 15, 100, "%d%%")) {
+                    if (ImGui::SliderInt(T("Touch button opacity", "Opacidad botones tactiles"), &op_pct, 15, 100, "%d%%")) {
                         cfg.touch_opacity = float(op_pct) / 100.0f;
                         app::Save();
                     }
-                    if (ImGui::SliderFloat("Sensibilidad camara tactil (mitad derecha)", &cfg.camera_touch_sens, 0.30f,
-                                           3.00f, "%.2fx")) {
+                    if (ImGui::SliderFloat(T("Touch camera sensitivity (right half)", "Sensibilidad camara tactil (mitad derecha)"),
+                                           &cfg.camera_touch_sens, 0.30f, 3.00f, "%.2fx")) {
                         app::Save();
                     }
-                    ImGui::TextDisabled("Camara / Stick Derecho: desliza en cualquier zona libre de la mitad derecha.");
-                    if (ImGui::Button("Editar posicion y tamano de botones tactiles", ImVec2(0, 40))) {
+                    ImGui::TextDisabled("%s", T("Camera / Right Stick: drag anywhere on the right half of the screen.",
+                                                "Camara / Stick Derecho: desliza en cualquier zona libre de la mitad derecha."));
+                    if (ImGui::Button(T("Edit touch button layout & size", "Editar posicion y tamano de botones tactiles"), ImVec2(0, 40))) {
                         g_menu_open = false;
                         g_edit_mode = true;
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button("Restaurar tactil", ImVec2(0, 40))) {
+                    if (ImGui::Button(T("Reset touch layout", "Restaurar tactil"), ImVec2(0, 40))) {
                         ResetDefaultTouchLayout();
                         app::Save();
                     }
 
                     ImGui::Separator();
-                    ImGui::Text("Asignar Controles del Mando Fisico (Bluetooth / USB)");
-                    ImGui::TextDisabled("Pulsa un control y luego el boton de tu mando (sin boton Home):");
+                    ImGui::Text("%s", T("Physical Gamepad Mapping (Bluetooth / USB)", "Asignar Controles del Mando Fisico (Bluetooth / USB)"));
+                    ImGui::TextDisabled("%s", T("Tap an action, then press a button on your gamepad:",
+                                                "Pulsa un control y luego el boton de tu mando (sin boton Home):"));
                     if (g_capture_pad_idx >= 0) {
                         int got = PollAnyAndroidGamepadInput();
                         if (got >= 0) {
@@ -830,7 +877,8 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                         ImGui::Text("%-20s", XboxControlLabel(i));
                         ImGui::SameLine(250.0f);
                         bool waiting = (g_capture_pad_idx == i);
-                        const char* btn_txt = waiting ? "Pulsa boton..." : AndroidGamepadInputName(GetAndroidGamepadBinding(i));
+                        const char* btn_txt = waiting ? T("Press button...", "Pulsa boton...")
+                                                      : AndroidGamepadInputName(GetAndroidGamepadBinding(i));
                         if (ImGui::Button(btn_txt, ImVec2(220, 34))) {
                             PollAnyAndroidGamepadInput();  // clear stale press
                             g_capture_pad_idx = waiting ? -1 : i;
@@ -838,41 +886,44 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                         ImGui::PopID();
                     }
                     ImGui::Spacing();
-                    if (ImGui::Button("Restaurar Mando por Defecto", ImVec2(260, 38))) {
+                    if (ImGui::Button(T("Reset Gamepad Defaults", "Restaurar Mando por Defecto"), ImVec2(260, 38))) {
                         ResetAndroidGamepadBindings();
                         g_capture_pad_idx = -1;
                         app::Save();
                     }
                 }
 
-                // ---------------- TAB 3: TEXTURAS ----------------
+                // ---------------- TAB 3: TEXTURES & MODS ----------------
                 if (g_active_tab == 2) {
                     ImGui::Spacing();
-                    if (ImGui::Checkbox("Reemplazar Texturas Personalizadas (HD / 4K)", &set.custom_textures)) {
+                    if (ImGui::Checkbox(T("Enable Custom Textures (HD / 4K)", "Reemplazar Texturas Personalizadas (HD / 4K)"),
+                                        &set.custom_textures)) {
                         app::Save();
                     }
                     ImGui::Spacing();
-                    ImGui::TextWrapped("Coloca tus texturas reescaladas (o la carpeta Media/ completa con sus subcarpetas) en:");
-                    ImGui::Spacing();
+                    ImGui::TextWrapped("%s", T("Place upscaled PNG/DDS textures (or the full Media/ folder tree) inside:",
+                                               "Coloca tus texturas reescaladas (o la carpeta Media/ completa con sus subcarpetas) en:"));
                     std::string tex_path = DataDir() + "/textures/";
                     ImGui::TextColored(ImVec4(0.55f, 0.85f, 1.0f, 1.0f), "%s", tex_path.c_str());
                     ImGui::Spacing();
-                    ImGui::Text("Texturas detectadas (incluyendo Media/ y subcarpetas): %zu",
+                    ImGui::Text(T("Detected textures (including Media/ subfolders): %zu",
+                                  "Texturas detectadas (incluyendo Media/ y subcarpetas): %zu"),
                                 gpu::texturedumper::LoadedCount());
-                    if (ImGui::Button("Recargar texturas ahora", ImVec2(260, 38))) {
+                    if (ImGui::Button(T("Reload textures now", "Recargar texturas ahora"), ImVec2(260, 38))) {
                         gpu::texturedumper::RequestReload();
                     }
-                    ImGui::Spacing();
-                    ImGui::TextWrapped("Carpeta de texturas extraidas: %s/textures extracted/", DataDir().c_str());
-                    ImGui::TextWrapped("Ejemplo de nombre valido: 256x256_b7a44529da57c699_P8.png");
-                    ImGui::TextWrapped("Las texturas originales se pueden extraer en PC con Extraer_Texturas.bat y "
-                                       "copiar aqui tras reescalarlas.");
+                    ImGui::Separator();
+                    ImGui::TextWrapped("%s", T(
+                        "Mods folder (overrides ISO files cleanly, e.g. mods/Media/msg/ig_msg_e.obj, FMVs, audio, models):",
+                        "Carpeta de mods (reemplaza archivos de la ISO sin modificarla, ej. mods/Media/msg/ig_msg_e.obj, videos, audio):"));
+                    std::string mod_path = DataDir() + "/mods/";
+                    ImGui::TextColored(ImVec4(0.55f, 0.95f, 0.70f, 1.0f), "%s", mod_path.c_str());
                 }
             }
             ImGui::EndChild();
 
             ImGui::Separator();
-            if (ImGui::Button("Cerrar", ImVec2(140, 38))) {
+            if (ImGui::Button(T("Close", "Cerrar"), ImVec2(140, 38))) {
                 g_menu_open = false;
                 g_capture_pad_idx = -1;
                 app::Save();

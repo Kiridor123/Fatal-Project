@@ -544,6 +544,14 @@ bool D3D11Backend::CreateDevice() {
         LOGE("d3d11: no DXGI factory");
         return false;
     }
+    if (!adapter) {
+        DXGI_ADAPTER_DESC ad0{};
+        if (SUCCEEDED(used->GetDesc(&ad0))) std::wcsncpy(ad.Description, ad0.Description, 128);
+    }
+    char gpu_utf8[256] = {};
+    if (ad.Description[0] && WideCharToMultiByte(CP_UTF8, 0, ad.Description, -1, gpu_utf8, sizeof(gpu_utf8), nullptr, nullptr) > 0) {
+        app::SetGpuName(gpu_utf8);
+    }
     // the title records the next frame while this one draws, as Direct3D 12 waits on the frame before
     dxgi->SetMaximumFrameLatency(1);
     ComPtr<IDXGIFactory5> f5;
@@ -1864,16 +1872,25 @@ void D3D11Backend::UploadGammaRamp() {
 }
 
 void D3D11Backend::BlitFrame(Target& t) {
+    app::SetBackbufferSize(bb_w_, bb_h_);
     uint32_t ar = app::Get().aspect_ratio;
     float w = float(bb_w_);
     float h = float(bb_h_);
     float vw = w, vh = h;
-    if (ar != 2) {
+    float uv[4] = {0, 0, 1, 1};
+    if (ar != 0 && app::IsForce43Overlay()) {
+        // Camera Obscura viewfinder or Map screen: crop Hor+ render target to centered 4:3 with crisp black pillarboxes
+        float target_aspect = (ar == 1) ? (16.0f / 9.0f) : (w / std::max(h, 1.0f));
+        float hor = std::clamp((4.0f / 3.0f) / target_aspect, 0.40f, 1.0f);
+        uv[0] = (1.0f - hor) * 0.5f;
+        uv[2] = (1.0f + hor) * 0.5f;
+        vw = std::min(w, h * (4.0f / 3.0f));
+        vh = vw * 0.75f;
+    } else if (ar != 2) {
         float aspect = (ar == 0) ? (4.0f / 3.0f) : (16.0f / 9.0f);
         vw = std::min(w, h * aspect);
         vh = vw / aspect;
     }
-    float uv[4] = {0, 0, 1, 1};
     D3D11_VIEWPORT vp{(w - vw) / 2, (h - vh) / 2, vw, vh, 0, 1};
     D3D11_RECT scissor{0, 0, LONG(bb_w_), LONG(bb_h_)};
     ctx_->RSSetViewports(1, &vp);
@@ -1953,6 +1970,7 @@ void D3D11Backend::Present(const Surface& front) {
     PollLate();
     ReleaseOldTextures();
     if ((presents_ % 120) == 0) shader_cache_.Flush();
+    app::TickForce43Overlay();
     CountFps();
     if (diag::Perf()) LogPerf();
     ApplySettings();

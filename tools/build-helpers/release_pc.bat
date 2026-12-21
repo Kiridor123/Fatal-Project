@@ -29,7 +29,7 @@ if not exist "%PC_BUILD%\FatalProject.dll" (
 echo Packaging clean standalone Windows ZIP via staging folder...
 if exist "%STAGE_ROOT%" rd /s /q "%STAGE_ROOT%"
 if exist "%WIN_ZIP%" del /q "%WIN_ZIP%"
-mkdir "%STAGE_PKG%\config" "%STAGE_PKG%\saves" "%STAGE_PKG%\textures" "%STAGE_PKG%\textures extracted"
+mkdir "%STAGE_PKG%\config" "%STAGE_PKG%\saves" "%STAGE_PKG%\textures" "%STAGE_PKG%\textures extracted" "%STAGE_PKG%\mods"
 
 rem Precompiled standalone runtime (no compiler needed: user picks ROM and plays immediately)
 copy /y "%PC_BUILD%\FatalProject.exe" "%STAGE_PKG%\" >nul
@@ -49,6 +49,7 @@ if not exist "%WIN_PKG%\config" mkdir "%WIN_PKG%\config"
 if not exist "%WIN_PKG%\saves" mkdir "%WIN_PKG%\saves"
 if not exist "%WIN_PKG%\textures" mkdir "%WIN_PKG%\textures"
 if not exist "%WIN_PKG%\textures extracted" mkdir "%WIN_PKG%\textures extracted"
+if not exist "%WIN_PKG%\mods" mkdir "%WIN_PKG%\mods"
 copy /y "%STAGE_PKG%\*.*" "%WIN_PKG%\" >nul 2>&1
 
 rem Copy signed Android 10+ 64-bit APK beside the Windows zip

@@ -35,12 +35,21 @@ bool g_show_fps_hud = true;
 bool g_mouse_look = true;
 bool g_kb_enabled = true;
 uint32_t g_mouse_sens = 100;   // 25..300 percent
-uint32_t g_xbox_language = 5;  // XC_LANGUAGE: 1=English, 3=Deutsch, 4=Francais, 5=Espanol, 6=Italiano
+uint32_t g_xbox_language = 0;  // 0=Auto (OS), XC_LANGUAGE: 1=English, 3=Deutsch, 4=Francais, 5=Espanol, 6=Italiano
 bool g_lang_restart_notice = false;
+bool g_miku_restart_notice = false;
+
+inline const char* T(const char* en, const char* es) { return app::UiSpanish() ? es : en; }
 
 // 16 Xbox gamepad inputs (same order as input.h: 0..7 digital, 8..15 analog)
 constexpr int kPadCount = 16;
-const char* kPadLabels[kPadCount] = {
+const char* kPadLabelsEn[kPadCount] = {
+    "D-Pad Up",        "D-Pad Down",        "D-Pad Left",      "D-Pad Right",
+    "Start (Pause)",   "Back (Map)",        "Left Stick (L3)", "Right Stick (R3)",
+    "A (Examine)",     "B (Cancel)",        "X (Run)",         "Y (Camera)",
+    "RB (Lens +)",     "LB (Lens -)",       "LT (Run / Turn)", "RT (Shutter)",
+};
+const char* kPadLabelsEs[kPadCount] = {
     "D-Pad Arriba",    "D-Pad Abajo",       "D-Pad Izquierda", "D-Pad Derecha",
     "Start (Pausa)",   "Back (Mapa)",       "Stick Izq (L3)",  "Stick Der (R3)",
     "A (Examinar)",    "B (Cancelar)",      "X (Correr)",      "Y (Camara)",
@@ -62,13 +71,21 @@ enum KbAction : int {
     kKbA, kKbB, kKbX, kKbY, kKbBlack, kKbWhite, kKbLT, kKbRT,
     kKbCount
 };
-const char* kKbLabels[kKbCount] = {
-    "Mover Arriba (Stick Izq)", "Mover Abajo (Stick Izq)", "Mover Izquierda", "Mover Derecha",
-    "Camara Arriba (Stick Der)","Camara Abajo (Stick Der)","Camara Izquierda","Camara Derecha",
-    "D-Pad Arriba",             "D-Pad Abajo",             "D-Pad Izquierda", "D-Pad Derecha",
-    "Start (Pausa)",            "Back (Mapa)",             "Stick Izq (L3)",  "Stick Der (R3)",
-    "A (Examinar / Aceptar)",   "B (Cancelar / Atras)",    "X (Correr)",      "Y (Camara Obscura)",
-    "RB (Lente +)",             "LB (Lente -)",            "LT (Correr/Giro)","RT (Disparar)",
+const char* kKbLabelsEn[kKbCount] = {
+    "Move Up (Left Stick)",     "Move Down (Left Stick)",   "Move Left",       "Move Right",
+    "Camera Up (Right Stick)",  "Camera Down (Right Stick)","Camera Left",     "Camera Right",
+    "D-Pad Up",                 "D-Pad Down",               "D-Pad Left",      "D-Pad Right",
+    "Start (Pause)",            "Back (Map)",               "Left Stick (L3)", "Right Stick (R3)",
+    "A (Examine / Confirm)",    "B (Cancel / Back)",        "X (Run)",         "Y (Camera Obscura)",
+    "RB (Lens +)",              "LB (Lens -)",              "LT (Run / Turn)", "RT (Shutter)",
+};
+const char* kKbLabelsEs[kKbCount] = {
+    "Mover Arriba (Stick Izq)", "Mover Abajo (Stick Izq)",  "Mover Izquierda", "Mover Derecha",
+    "Camara Arriba (Stick Der)","Camara Abajo (Stick Der)", "Camara Izquierda","Camara Derecha",
+    "D-Pad Arriba",             "D-Pad Abajo",              "D-Pad Izquierda", "D-Pad Derecha",
+    "Start (Pausa)",            "Back (Mapa)",              "Stick Izq (L3)",  "Stick Der (R3)",
+    "A (Examinar / Aceptar)",   "B (Cancelar / Atras)",     "X (Correr)",      "Y (Camara Obscura)",
+    "RB (Lente +)",             "LB (Lente -)",             "LT (Correr/Giro)","RT (Disparar)",
 };
 const char* kKbKeys[kKbCount] = {
     "move_up", "move_down", "move_left", "move_right", "cam_up", "cam_down", "cam_left", "cam_right",
@@ -106,26 +123,26 @@ void ResetKbDefaults() {
 }
 
 std::string VkName(int vk) {
-    if (vk <= 0) return "Sin asignar";
+    if (vk <= 0) return T("Unbound", "Sin asignar");
     switch (vk) {
-        case VK_LBUTTON: return "Clic Izq";
-        case VK_RBUTTON: return "Clic Der";
-        case VK_MBUTTON: return "Clic Medio";
+        case VK_LBUTTON: return T("Left Click", "Clic Izq");
+        case VK_RBUTTON: return T("Right Click", "Clic Der");
+        case VK_MBUTTON: return T("Middle Click", "Clic Medio");
         case VK_RETURN: return "Enter";
-        case VK_SPACE: return "Espacio";
+        case VK_SPACE: return T("Space", "Espacio");
         case VK_TAB: return "Tab";
-        case VK_BACK: return "Retroceso";
+        case VK_BACK: return T("Backspace", "Retroceso");
         case VK_ESCAPE: return "Esc";
-        case VK_LSHIFT: case VK_SHIFT: return "Shift Izq";
-        case VK_RSHIFT: return "Shift Der";
-        case VK_LCONTROL: case VK_CONTROL: return "Ctrl Izq";
-        case VK_RCONTROL: return "Ctrl Der";
-        case VK_LMENU: case VK_MENU: return "Alt Izq";
-        case VK_RMENU: return "Alt Der";
-        case VK_UP: return "Flecha Arriba";
-        case VK_DOWN: return "Flecha Abajo";
-        case VK_LEFT: return "Flecha Izq";
-        case VK_RIGHT: return "Flecha Der";
+        case VK_LSHIFT: case VK_SHIFT: return T("Left Shift", "Shift Izq");
+        case VK_RSHIFT: return T("Right Shift", "Shift Der");
+        case VK_LCONTROL: case VK_CONTROL: return T("Left Ctrl", "Ctrl Izq");
+        case VK_RCONTROL: return T("Right Ctrl", "Ctrl Der");
+        case VK_LMENU: case VK_MENU: return T("Left Alt", "Alt Izq");
+        case VK_RMENU: return T("Right Alt", "Alt Der");
+        case VK_UP: return T("Up Arrow", "Flecha Arriba");
+        case VK_DOWN: return T("Down Arrow", "Flecha Abajo");
+        case VK_LEFT: return T("Left Arrow", "Flecha Izq");
+        case VK_RIGHT: return T("Right Arrow", "Flecha Der");
         default: break;
     }
     if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) return std::string(1, char(vk));
@@ -157,7 +174,6 @@ void OpenFolder(const std::filesystem::path& dir) {
 
 void ApplyPreset(int preset) {
     app::Settings& s = app::Get();
-    s.renderer = app::Renderer::D3D11;
     s.vsync = true;
     s.fps_cap = 60;
     if (preset == 0) {
@@ -221,10 +237,13 @@ void OnInit() {
     }
 
     // Apply Xbox Dashboard language (controls in-game text & cutscene subtitles in PAL build)
+    if (g_xbox_language == 0) {
+        g_xbox_language = app::UiSpanish() ? 5u : 1u;
+    }
     kernel::SetLanguage(g_xbox_language);
 
-    // First launch without settings.toml: apply defaults tuned for Intel i5-7200U + Intel HD Graphics 620
-    std::filesystem::path cfg = app::ExeDir() / app::kGame.settings;
+    // First launch without config/settings.toml: apply balanced portable defaults
+    std::filesystem::path cfg = app::ExeDir() / "config" / app::kGame.settings;
     if (!std::filesystem::exists(cfg)) {
         app::Settings& s = app::Get();
         s.renderer = app::Renderer::D3D11;
@@ -239,7 +258,7 @@ void OnInit() {
         s.audio_output = audio::kOutputStereo;
         audio::SetOutputMode(s.audio_output);
         app::Save();
-        LOGI("FatalProject: applied first-run Intel i5-7200U / HD 620 optimized defaults");
+        LOGI("FatalProject: applied first-run portable defaults");
     }
 }
 
@@ -347,6 +366,15 @@ void OnPad(int port, input::Pad& p) {
 }
 
 void OnUi(double fps) {
+    // Only allow ImGui keyboard/gamepad navigation while the F1 menu is open.
+    // Otherwise holding Xbox X opens ImGui's NavWindowing switcher box in the middle of the screen!
+    ImGuiIO& io = ImGui::GetIO();
+    if (g_show_menu) {
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    } else {
+        io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad);
+    }
+
     static uint32_t s_frame = 0;
     s_frame++;
     if (diag::Perf() && (s_frame == 1 || (s_frame % 60) == 0)) {
@@ -363,7 +391,8 @@ void OnUi(double fps) {
         ImGui::SetNextWindowBgAlpha(0.45f);
         constexpr ImGuiWindowFlags kHudFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                                                ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
-                                               ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove;
+                                               ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove |
+                                               ImGuiWindowFlags_NoInputs;
         if (ImGui::Begin("##fp_fps", nullptr, kHudFlags)) {
             double ms = fps > 0.1 ? (1000.0 / fps) : 0.0;
             ImGui::Text("Fatal Project PC | %.1f FPS (%.1f ms) | %s | F1: Menu", fps, ms,
@@ -385,8 +414,10 @@ void OnUi(double fps) {
         }
     }
 
-    ImGui::SetNextWindowSize(ImVec2(540.0f, 560.0f), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Fatal Project - Configuracion PC", &g_show_menu)) {
+    const bool es = app::UiSpanish();
+    ImGui::SetNextWindowSize(ImVec2(560.0f, 600.0f), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(es ? "Fatal Project - Configuracion PC###fp_cfg" : "Fatal Project - PC Settings###fp_cfg",
+                      &g_show_menu)) {
         ImGui::End();
         return;
     }
@@ -396,35 +427,53 @@ void OnUi(double fps) {
     bool display_changed = false;
 
     double ms = fps > 0.1 ? (1000.0 / fps) : 0.0;
-    ImGui::Text("Rendimiento: %.1f FPS (%.2f ms) | %s", fps, ms, app::RendererName(s.renderer));
+    std::string gpu_name = app::GpuName();
+    ImGui::Text("%s: %.1f FPS (%.2f ms) | %s", T("Performance", "Rendimiento"), fps, ms, app::RendererName(s.renderer));
+    if (!gpu_name.empty()) {
+        ImGui::TextDisabled("GPU: %s", gpu_name.c_str());
+    }
     ImGui::Separator();
 
     if (ImGui::BeginTabBar("pz_tabs")) {
-        // --- TAB 1: GRAFICOS Y SISTEMA ---
-        if (ImGui::BeginTabItem("Graficos")) {
-            ImGui::Text("Perfiles rapidos para Intel HD Graphics 620:");
-            if (ImGui::Button("Ligero (720p 75%)")) ApplyPreset(0);
+        // --- TAB 1: GRAPHICS & SYSTEM ---
+        if (ImGui::BeginTabItem(T("Graphics###tab_gfx", "Graficos###tab_gfx"))) {
+            ImGui::Text("%s", T("Quick Presets:", "Perfiles rapidos:"));
+            if (ImGui::Button(T("Performance (720p 75%)", "Ligero (720p 75%)"))) ApplyPreset(0);
             ImGui::SameLine();
-            if (ImGui::Button("Balanceado HD 620 (720p)")) ApplyPreset(1);
+            if (ImGui::Button(T("Balanced (720p)", "Balanceado (720p)"))) ApplyPreset(1);
             ImGui::SameLine();
-            if (ImGui::Button("Calidad (1080p)")) ApplyPreset(2);
+            if (ImGui::Button(T("High (1080p)", "Calidad (1080p)"))) ApplyPreset(2);
             ImGui::Separator();
 
-            const char* renderers[] = {"Direct3D 11 (Recomendado HD 620)", "Direct3D 12", "Vulkan"};
+            const char* ui_langs_en[] = {"Auto (System)", "English", "Espanol"};
+            const char* ui_langs_es[] = {"Auto (Sistema)", "English", "Espanol"};
+            int cur_uil = int(std::min(s.ui_language, 2u));
+            if (ImGui::Combo(T("Menu Language", "Idioma del Menu"), &cur_uil, es ? ui_langs_es : ui_langs_en, 3)) {
+                s.ui_language = uint32_t(cur_uil);
+                changed = true;
+            }
+
+            const char* renderers[] = {"Direct3D 11", "Direct3D 12", "Vulkan"};
             int cur_r = int(s.renderer);
-            if (ImGui::Combo("API Grafica", &cur_r, renderers, 3)) {
+            if (ImGui::Combo(T("Graphics API", "API Grafica"), &cur_r, renderers, 3)) {
                 s.renderer = app::Renderer(cur_r);
                 changed = true;
             }
 
-            const char* modes[] = {"Pantalla Completa", "Sin Bordes (Borderless)", "Ventana"};
+            const char* modes_en[] = {"Fullscreen", "Borderless", "Windowed"};
+            const char* modes_es[] = {"Pantalla Completa", "Sin Bordes (Borderless)", "Ventana"};
             int cur_m = int(s.display_mode);
-            if (ImGui::Combo("Modo de Pantalla", &cur_m, modes, 3)) {
+            if (ImGui::Combo(T("Display Mode", "Modo de Pantalla"), &cur_m, es ? modes_es : modes_en, 3)) {
                 s.display_mode = app::DisplayMode(cur_m);
                 changed = display_changed = true;
             }
 
-            const char* res_labels[] = {
+            const char* res_labels_en[] = {
+                "480p (854x480)",    "640p (1138x640)", "720p (1280x720)",
+                "1080p (1920x1080)", "1440p (2560x1440)","2160p / 4K (3840x2160)",
+                "Desktop Native",
+            };
+            const char* res_labels_es[] = {
                 "480p (854x480)",    "640p (1138x640)", "720p (1280x720)",
                 "1080p (1920x1080)", "1440p (2560x1440)","2160p / 4K (3840x2160)",
                 "Nativa del Escritorio",
@@ -438,26 +487,28 @@ void OnUi(double fps) {
                     break;
                 }
             }
-            if (ImGui::Combo("Resolucion", &cur_res, res_labels, 7)) {
+            if (ImGui::Combo(T("Resolution", "Resolucion"), &cur_res, es ? res_labels_es : res_labels_en, 7)) {
                 s.width = res_w[cur_res];
                 s.height = res_h[cur_res];
                 changed = display_changed = true;
             }
 
-            const char* aspects[] = {"4:3 (Original)", "16:9 (Panoramico Hor+)", "Pantalla Completa (Sin estirar)"};
+            const char* aspects_en[] = {"4:3 (Original)", "16:9 (Widescreen Hor+)", "Fullscreen (Unstretched Hor+)"};
+            const char* aspects_es[] = {"4:3 (Original)", "16:9 (Panoramico Hor+)", "Pantalla Completa (Sin estirar)"};
             int cur_ar = int(std::min(s.aspect_ratio, 2u));
-            if (ImGui::Combo("Relacion de Aspecto", &cur_ar, aspects, 3)) {
+            if (ImGui::Combo(T("Aspect Ratio", "Relacion de Aspecto"), &cur_ar, es ? aspects_es : aspects_en, 3)) {
                 s.aspect_ratio = uint32_t(cur_ar);
                 changed = true;
             }
 
             int rp = int(s.render_percent);
-            if (ImGui::SliderInt("Escala Interna (%)", &rp, 50, 200, "%d%%")) {
+            if (ImGui::SliderInt(T("Internal Scale (%)", "Escala Interna (%)"), &rp, 50, 200, "%d%%")) {
                 s.render_percent = uint32_t(rp);
                 changed = true;
             }
 
-            const char* caps[] = {"60 FPS (Velocidad Nativa)", "Frecuencia Monitor", "Ilimitado"};
+            const char* caps_en[] = {"60 FPS (Native Speed)", "Monitor Refresh Rate", "Unlimited"};
+            const char* caps_es[] = {"60 FPS (Velocidad Nativa)", "Frecuencia Monitor", "Ilimitado"};
             const uint32_t cap_vals[] = {60, app::kFpsCapRefresh, 0};
             int cur_cap = 0;
             for (int i = 0; i < 3; i++) {
@@ -466,14 +517,15 @@ void OnUi(double fps) {
                     break;
                 }
             }
-            if (ImGui::Combo("Limite FPS", &cur_cap, caps, 3)) {
+            if (ImGui::Combo(T("FPS Limit", "Limite FPS"), &cur_cap, es ? caps_es : caps_en, 3)) {
                 s.fps_cap = cap_vals[cur_cap];
                 changed = true;
             }
 
-            if (ImGui::Checkbox("VSync (Recomendado)", &s.vsync)) changed = true;
+            if (ImGui::Checkbox(T("VSync (Recommended)", "VSync (Recomendado)"), &s.vsync)) changed = true;
 
-            const char* anisos[] = {"Por defecto", "2x", "4x (Optimo HD 620)", "8x", "16x"};
+            const char* anisos_en[] = {"Default", "2x", "4x", "8x", "16x"};
+            const char* anisos_es[] = {"Por defecto", "2x", "4x", "8x", "16x"};
             const uint32_t aniso_vals[] = {0, 2, 4, 8, 16};
             int cur_a = 2;
             for (int i = 0; i < 5; i++) {
@@ -482,23 +534,27 @@ void OnUi(double fps) {
                     break;
                 }
             }
-            if (ImGui::Combo("Filtro Anisotropico", &cur_a, anisos, 5)) {
+            if (ImGui::Combo(T("Anisotropic Filtering", "Filtro Anisotropico"), &cur_a, es ? anisos_es : anisos_en, 5)) {
                 s.aniso = aniso_vals[cur_a];
                 changed = true;
             }
 
-            const char* audio_modes[] = {"Auto", "Estereo (Laptop)", "5.1 Surround", "Mono"};
+            const char* audio_modes_en[] = {"Auto", "Stereo", "5.1 Surround", "Mono"};
+            const char* audio_modes_es[] = {"Auto", "Estereo", "5.1 Surround", "Mono"};
             int cur_au = int(s.audio_output);
-            if (ImGui::Combo("Salida de Audio", &cur_au, audio_modes, 4)) {
+            if (ImGui::Combo(T("Audio Output", "Salida de Audio"), &cur_au, es ? audio_modes_es : audio_modes_en, 4)) {
                 s.audio_output = uint32_t(cur_au);
                 audio::SetOutputMode(s.audio_output);
                 changed = true;
             }
 
-            const char* langs[] = {"Espanol (con subtitulos)", "English (sin subtitulos)",
-                                   "Francais (con subtitulos)", "Deutsch (con subtitulos)",
-                                   "Italiano (con subtitulos)"};
-            const uint32_t lang_vals[] = {5, 1, 4, 3, 6};
+            const char* langs_en[] = {"English (no original subs)", "Espanol (subtitles)",
+                                      "Francais (subtitles)", "Deutsch (subtitles)",
+                                      "Italiano (subtitles)"};
+            const char* langs_es[] = {"English (sin subtitulos orig.)", "Espanol (con subtitulos)",
+                                      "Francais (con subtitulos)", "Deutsch (con subtitulos)",
+                                      "Italiano (con subtitulos)"};
+            const uint32_t lang_vals[] = {1, 5, 4, 3, 6};
             int cur_lang = 0;
             for (int i = 0; i < 5; i++) {
                 if (g_xbox_language == lang_vals[i]) {
@@ -506,34 +562,54 @@ void OnUi(double fps) {
                     break;
                 }
             }
-            if (ImGui::Combo("Idioma del Juego", &cur_lang, langs, 5)) {
+            if (ImGui::Combo(T("Game Language", "Idioma del Juego"), &cur_lang, es ? langs_es : langs_en, 5)) {
                 g_xbox_language = lang_vals[cur_lang];
                 kernel::SetLanguage(g_xbox_language);
                 g_lang_restart_notice = true;
                 changed = true;
             }
             if (g_lang_restart_notice) {
-                ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f),
-                                   "Reinicia el juego para aplicar el nuevo idioma.");
+                ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "%s",
+                                   T("Restart the game to apply the new language.",
+                                     "Reinicia el juego para aplicar el nuevo idioma."));
             }
 
-            if (ImGui::Checkbox("Mostrar HUD de FPS (F2)", &g_show_fps_hud)) changed = true;
+            const char* miku_models_en[] = {"Western (Default)", "Japanese (Original)"};
+            const char* miku_models_es[] = {"Occidental (Por defecto)", "Japones (Original)"};
+            int cur_miku = s.miku_jp_model ? 1 : 0;
+            if (ImGui::Combo(T("Miku 3D Model", "Modelo 3D de Miku"), &cur_miku,
+                             es ? miku_models_es : miku_models_en, 2)) {
+                s.miku_jp_model = (cur_miku == 1);
+                g_miku_restart_notice = true;
+                changed = true;
+            }
+            if (g_miku_restart_notice) {
+                ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "%s",
+                                   T("Restart the game to switch Miku's 3D model.",
+                                     "Reinicia el juego para cambiar el modelo 3D de Miku."));
+            }
+
+            if (ImGui::Checkbox(T("Show FPS HUD (F2)", "Mostrar HUD de FPS (F2)"), &g_show_fps_hud)) changed = true;
             ImGui::EndTabItem();
         }
 
-        // --- TAB 2: CONTROLES (MANDO + TECLADO) ---
-        if (ImGui::BeginTabItem("Controles")) {
-            if (ImGui::Checkbox("Activar Teclado + Raton", &g_kb_enabled)) changed = true;
-            if (ImGui::Checkbox("Raton para apuntar (mantener Clic Derecho)", &g_mouse_look)) changed = true;
+        // --- TAB 2: CONTROLS (GAMEPAD + KEYBOARD) ---
+        if (ImGui::BeginTabItem(T("Controls###tab_ctrl", "Controles###tab_ctrl"))) {
+            if (ImGui::Checkbox(T("Enable Keyboard + Mouse", "Activar Teclado + Raton"), &g_kb_enabled)) changed = true;
+            if (ImGui::Checkbox(T("Mouse Look (hold Right Click)", "Raton para apuntar (mantener Clic Derecho)"), &g_mouse_look)) changed = true;
             int sens = int(g_mouse_sens);
-            if (ImGui::SliderInt("Sensibilidad Raton (%)", &sens, 25, 300)) {
+            if (ImGui::SliderInt(T("Mouse Sensitivity (%)", "Sensibilidad Raton (%)"), &sens, 25, 300)) {
                 g_mouse_sens = uint32_t(sens);
                 changed = true;
             }
             ImGui::Separator();
 
-            if (ImGui::CollapsingHeader("Asignar Botones del Mando (Gamepad)", ImGuiTreeNodeFlags_DefaultOpen)) {
-                if (ImGui::Button("Restaurar Mando por Defecto")) {
+            const char** pad_labels = es ? kPadLabelsEs : kPadLabelsEn;
+            const char** kb_labels = es ? kKbLabelsEs : kKbLabelsEn;
+
+            if (ImGui::CollapsingHeader(T("Gamepad Button Mapping###hdr_pad", "Asignar Botones del Mando (Gamepad)###hdr_pad"),
+                                        ImGuiTreeNodeFlags_DefaultOpen)) {
+                if (ImGui::Button(T("Reset Gamepad Defaults", "Restaurar Mando por Defecto"))) {
                     input::GetDefaultGamepadMap(g_pad_map);
                     input::SetGamepadMap(g_pad_map);
                     g_listening_pad = -1;
@@ -541,15 +617,15 @@ void OnUi(double fps) {
                 }
                 if (g_listening_pad >= 0) {
                     ImGui::SameLine();
-                    if (ImGui::Button("Cancelar")) g_listening_pad = -1;
+                    if (ImGui::Button(T("Cancel", "Cancelar"))) g_listening_pad = -1;
                 }
                 for (int i = 0; i < kPadCount; i++) {
                     ImGui::PushID(1000 + i);
                     ImGui::AlignTextToFramePadding();
-                    ImGui::Text("%-20s", kPadLabels[i]);
+                    ImGui::Text("%-20s", pad_labels[i]);
                     ImGui::SameLine(200.0f);
                     const char* lbl = (g_listening_pad == i)
-                                          ? "[Pulsa boton del mando...]"
+                                          ? T("[Press gamepad button...]", "[Pulsa boton del mando...]")
                                           : input::PhysicalGamepadInputName(g_pad_map[i]);
                     if (ImGui::Button(lbl, ImVec2(220.0f, 0.0f))) {
                         g_listening_kb = -1;
@@ -559,22 +635,23 @@ void OnUi(double fps) {
                 }
             }
 
-            if (ImGui::CollapsingHeader("Asignar Teclas del Teclado")) {
-                if (ImGui::Button("Restaurar Teclado por Defecto")) {
+            if (ImGui::CollapsingHeader(T("Keyboard Key Mapping###hdr_kb", "Asignar Teclas del Teclado###hdr_kb"))) {
+                if (ImGui::Button(T("Reset Keyboard Defaults", "Restaurar Teclado por Defecto"))) {
                     ResetKbDefaults();
                     g_listening_kb = -1;
                     changed = true;
                 }
                 if (g_listening_kb >= 0) {
                     ImGui::SameLine();
-                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "Pulsa una tecla (Esc cancela)...");
+                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "%s",
+                                       T("Press a key (Esc cancels)...", "Pulsa una tecla (Esc cancela)..."));
                 }
                 for (int i = 0; i < kKbCount; i++) {
                     ImGui::PushID(2000 + i);
                     ImGui::AlignTextToFramePadding();
-                    ImGui::Text("%-26s", kKbLabels[i]);
+                    ImGui::Text("%-26s", kb_labels[i]);
                     ImGui::SameLine(230.0f);
-                    std::string lbl = (g_listening_kb == i) ? "[Pulsa tecla...]" : VkName(g_kb_map[i]);
+                    std::string lbl = (g_listening_kb == i) ? T("[Press key...]", "[Pulsa tecla...]") : VkName(g_kb_map[i]);
                     if (ImGui::Button(lbl.c_str(), ImVec2(190.0f, 0.0f))) {
                         g_listening_pad = -1;
                         g_listening_kb = (g_listening_kb == i) ? -1 : i;
@@ -585,26 +662,36 @@ void OnUi(double fps) {
             ImGui::EndTabItem();
         }
 
-        // --- TAB 3: TEXTURAS (REEMPLAZO Y VOLCADO) ---
-        if (ImGui::BeginTabItem("Texturas")) {
-            ImGui::TextWrapped("Coloca tus texturas reescaladas (o la carpeta Media/ completa con todas sus "
-                               "subcarpetas) en textures/ junto a FatalProject.exe. Se escanea recursivamente.");
+        // --- TAB 3: TEXTURES & MODS ---
+        if (ImGui::BeginTabItem(T("Textures & Mods###tab_tex", "Texturas y Mods###tab_tex"))) {
+            ImGui::TextWrapped("%s", T(
+                "Place upscaled PNG/DDS textures (or the full Media/ subfolder tree) inside textures/ next to FatalProject.exe. Scanned recursively.",
+                "Coloca tus texturas reescaladas (o la carpeta Media/ completa con todas sus subcarpetas) en textures/ junto a FatalProject.exe. Se escanea recursivamente."));
             ImGui::Spacing();
-            if (ImGui::Checkbox("Reemplazar Texturas Personalizadas", &s.custom_textures)) changed = true;
-            if (ImGui::Checkbox("Volcar Texturas al Jugar (en 'textures extracted')", &s.dump_textures)) changed = true;
-            const char* dump_fmts[] = {"PNG (Recomendado para ChaiNNer / IA)", "DDS (BC1/BC3 nativo)"};
+            if (ImGui::Checkbox(T("Enable Custom Texture Replacement", "Reemplazar Texturas Personalizadas"), &s.custom_textures)) changed = true;
+            if (ImGui::Checkbox(T("Dump Textures While Playing (into 'textures extracted')", "Volcar Texturas al Jugar (en 'textures extracted')"), &s.dump_textures)) changed = true;
+            const char* dump_fmts_en[] = {"PNG (Recommended for ChaiNNer / AI)", "DDS (Native BC1/BC3)"};
+            const char* dump_fmts_es[] = {"PNG (Recomendado para ChaiNNer / IA)", "DDS (BC1/BC3 nativo)"};
             int cur_df = int(s.texture_dump_format);
-            if (ImGui::Combo("Formato de Volcado", &cur_df, dump_fmts, 2)) {
+            if (ImGui::Combo(T("Dump Format", "Formato de Volcado"), &cur_df, es ? dump_fmts_es : dump_fmts_en, 2)) {
                 s.texture_dump_format = uint32_t(cur_df);
                 changed = true;
             }
             ImGui::Separator();
-            if (ImGui::Button("Abrir carpeta textures")) {
+            ImGui::TextWrapped("%s", T(
+                "Mods Folder (mods/): place loose game files matching the disc layout (e.g. mods/Media/msg/ig_msg_e.obj, FMVs, audio, models) to override the ISO cleanly without modifying it.",
+                "Carpeta de Mods (mods/): coloca archivos sueltos con la misma ruta del disco (ej. mods/Media/msg/ig_msg_e.obj, videos, audio, modelos) para reemplazar los de la ISO sin modificarla."));
+            ImGui::Spacing();
+            if (ImGui::Button(T("Open textures/", "Abrir carpeta textures"))) {
                 OpenFolder(app::ExeDir() / "textures");
             }
             ImGui::SameLine();
-            if (ImGui::Button("Abrir carpeta textures extracted")) {
+            if (ImGui::Button(T("Open textures extracted/", "Abrir textures extracted"))) {
                 OpenFolder(app::ExeDir() / "textures extracted");
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(T("Open mods/", "Abrir carpeta mods"))) {
+                OpenFolder(app::ExeDir() / "mods");
             }
             ImGui::EndTabItem();
         }
@@ -627,7 +714,7 @@ const app::GameInfo app::kGame = {
     .log = "fatalproject",
     .settings = "settings.toml",
     .splash = L"splash",
-    .missing = L"Coloca la ROM de Xbox (.iso / .xiso o default.xbe) junto a FatalProject.exe.",
+    .missing = L"Place the Project Zero Europe Xbox ROM (.iso / .xiso or default.xbe) next to FatalProject.exe.",
     .images = {{"default.xbe", "FatalProject"}},
     .options = {
         {"show_fps_hud", &g_show_fps_hud, nullptr},
@@ -639,7 +726,7 @@ const app::GameInfo app::kGame = {
     .load = OnLoadSettings,
     .save = OnSaveSettings,
     .init = OnInit,
-    .loaded = nullptr,
+    .loaded = app::ApplyGameImagePatches,
     .window = nullptr,
     .message = OnMessage,
     .ui = OnUi,

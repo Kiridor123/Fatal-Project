@@ -1168,6 +1168,7 @@ bool VulkanBackend::PickDevice() {
         return false;
     }
     LOGR("Vulkan adapter: %s, driver %08X", props_.deviceName, props_.driverVersion);
+    app::SetGpuName(props_.deviceName);
     depth_vk_ = PickDepthFormat(physical_);
     ubo_align_ = std::max<VkDeviceSize>(props_.limits.minUniformBufferOffsetAlignment, 16);
     VkFormatProperties fp{};
@@ -3434,16 +3435,24 @@ void VulkanBackend::DrawHdr10Frame(Target* t, Image& bb) {
 }
 
 void VulkanBackend::BlitFrame(Target& t) {
+    app::SetBackbufferSize(bb_w_, bb_h_);
     uint32_t ar = app::Get().aspect_ratio;
     float w = float(bb_w_);
     float h = float(bb_h_);
     float vw = w, vh = h;
-    if (ar != 2) {
+    float uv[4] = {0, 0, 1, 1};
+    if (ar != 0 && app::IsForce43Overlay()) {
+        float target_aspect = (ar == 1) ? (16.0f / 9.0f) : (w / std::max(h, 1.0f));
+        float hor = std::clamp((4.0f / 3.0f) / target_aspect, 0.40f, 1.0f);
+        uv[0] = (1.0f - hor) * 0.5f;
+        uv[2] = (1.0f + hor) * 0.5f;
+        vw = std::min(w, h * (4.0f / 3.0f));
+        vh = vw * 0.75f;
+    } else if (ar != 2) {
         float aspect = (ar == 0) ? (4.0f / 3.0f) : (16.0f / 9.0f);
         vw = std::min(w, h * aspect);
         vh = vw / aspect;
     }
-    float uv[4] = {0, 0, 1, 1};
     SetViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
     SetScissor({0, 0, LONG(bb_w_), LONG(bb_h_)});
     Blit(t.img.view, uv, {.gamma = gamma_});
@@ -3542,6 +3551,7 @@ void VulkanBackend::Present(const Surface& front) {
     ReleaseOldTextures();
     if ((presents_ % 120) == 0) shader_cache_.Flush();
     if ((presents_ % 300) == 0) SavePipelineCache();
+    app::TickForce43Overlay();
     CountFps();
     if (diag::Perf()) LogPerf();
     ApplySettings();

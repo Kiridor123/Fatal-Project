@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <fstream>
 #include <mutex>
 #include <sstream>
@@ -87,6 +88,8 @@ void Load() {
     s.texture_dump_format = std::min(t["texture_dump_format"].value_or(s.texture_dump_format), 1u);
     s.join_ip = t["join_ip"].value_or(s.join_ip);
     s.audio_output = std::min(t["audio_output"].value_or(s.audio_output), audio::kOutputMono);
+    s.ui_language = std::min(t["ui_language"].value_or(s.ui_language), 2u);
+    s.miku_jp_model = t["miku_jp_model"].value_or(s.miku_jp_model);
     for (const Option& o : kGame.options) {
         if (o.flag) *o.flag = t[o.key].value_or(*o.flag);
         else *o.value = t[o.key].value_or(*o.value);
@@ -112,7 +115,9 @@ toml::table Table() {
                   {"dump_textures", s.dump_textures},
                   {"texture_dump_format", int64_t(s.texture_dump_format)},
                   {"join_ip", s.join_ip},
-                  {"audio_output", int64_t(s.audio_output)}};
+                  {"audio_output", int64_t(s.audio_output)},
+                  {"ui_language", int64_t(s.ui_language)},
+                  {"miku_jp_model", s.miku_jp_model}};
     for (const Option& o : kGame.options) {
         if (o.flag) t.insert(o.key, *o.flag);
         else t.insert(o.key, int64_t(*o.value));
@@ -189,6 +194,62 @@ bool Widescreen() {
 float RenderScale(uint32_t guest_height) {
     float h = CachedOutput().height * (Get().render_percent / 100.0f);
     return guest_height ? std::max(h / guest_height, 0.1f) : 1.0f;
+}
+
+namespace {
+std::mutex g_gpu_name_lock;
+std::string g_gpu_name;
+std::atomic<uint32_t> g_bb_w{1280};
+std::atomic<uint32_t> g_bb_h{720};
+std::atomic<int> g_force43_frames{0};
+}  // namespace
+
+bool UiSpanish() {
+    uint32_t pref = Get().ui_language;
+    if (pref == 1) return false;
+    if (pref == 2) return true;
+    static const bool s_os_es = ((GetUserDefaultUILanguage() & 0x3FFu) == LANG_SPANISH);
+    return s_os_es;
+}
+
+void SetGpuName(const char* name) {
+    std::lock_guard<std::mutex> lock(g_gpu_name_lock);
+    g_gpu_name = name ? name : "";
+}
+
+std::string GpuName() {
+    std::lock_guard<std::mutex> lock(g_gpu_name_lock);
+    return g_gpu_name;
+}
+
+void SetBackbufferSize(uint32_t w, uint32_t h) {
+    if (w > 0 && h > 0) {
+        g_bb_w.store(w, std::memory_order_relaxed);
+        g_bb_h.store(h, std::memory_order_relaxed);
+    }
+}
+
+float CurrentTargetAspect() {
+    uint32_t ar = Get().aspect_ratio;
+    if (ar == 0) return 4.0f / 3.0f;
+    if (ar == 1) return 16.0f / 9.0f;
+    uint32_t w = g_bb_w.load(std::memory_order_relaxed);
+    uint32_t h = g_bb_h.load(std::memory_order_relaxed);
+    if (w > 0 && h > 0) return std::clamp(float(w) / float(h), 4.0f / 3.0f, 3.6f);
+    return 16.0f / 9.0f;
+}
+
+void NotifyForce43Overlay() {
+    g_force43_frames.store(3, std::memory_order_relaxed);
+}
+
+bool IsForce43Overlay() {
+    return g_force43_frames.load(std::memory_order_relaxed) > 0;
+}
+
+void TickForce43Overlay() {
+    int cur = g_force43_frames.load(std::memory_order_relaxed);
+    while (cur > 0 && !g_force43_frames.compare_exchange_weak(cur, cur - 1, std::memory_order_relaxed)) {}
 }
 
 }  // namespace app

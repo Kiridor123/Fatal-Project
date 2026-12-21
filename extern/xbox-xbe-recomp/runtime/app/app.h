@@ -33,11 +33,13 @@ struct Settings {
     bool vsync = true;
     uint32_t aniso = 0;              // 0 as the game asks
     Renderer renderer = DefaultRenderer();  // one that fails to start, or loses the GPU, gives way to the others
-    bool custom_textures = true;     // images in textures\replacement\ beside the exe replace the game's
-    bool dump_textures = false;      // each texture once into textures\dumps\ beside the exe
+    bool custom_textures = true;     // images in textures\ beside the exe replace the game's
+    bool dump_textures = false;      // each texture once into textures extracted\ beside the exe
     uint32_t texture_dump_format = 0;  // 0 PNG, 1 DDS
     uint32_t audio_output = 0;         // audio::kOutputAuto, Stereo, Surround or Mono
-    std::string join_ip;                   // co-op: a host past the LAN the system link search also asks
+    uint32_t ui_language = 0;          // 0 Auto (OS language), 1 English, 2 Spanish
+    bool miku_jp_model = false;        // true = use built-in Japanese Miku 3D model (m000_mikuj)
+    std::string join_ip;               // co-op: a host past the LAN the system link search also asks
 };
 
 Settings& Get();
@@ -54,6 +56,17 @@ Mode Output();
 float RenderScale(uint32_t guest_height);
 // the output is 3:2 or wider: the console reports a widescreen TV and the frame is shown 16:9, else 4:3 as on a 4:3 TV
 bool Widescreen();
+
+// UI language (Auto / English / Spanish), active GPU name, backbuffer aspect, and 4:3 overlay latch (Camera Obscura / Map)
+bool UiSpanish();
+void SetGpuName(const char* name);
+std::string GpuName();
+void SetBackbufferSize(uint32_t w, uint32_t h);
+float CurrentTargetAspect();
+void NotifyForce43Overlay();
+bool IsForce43Overlay();
+void TickForce43Overlay();
+void ApplyGameImagePatches();
 
 std::filesystem::path ExeDir();
 // the game in assets (game_files.cpp): its folder and this executable's xbe, from the extracted files or a disc

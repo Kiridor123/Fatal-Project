@@ -586,6 +586,11 @@ bool D3D12Backend::CreateDevice() {
     DXGI_ADAPTER_DESC1 ad{};
     if (adapter) adapter->GetDesc1(&ad);
     LOGR("D3D12 adapter: %ls", adapter ? ad.Description : L"default");
+    char gpu_utf8[256] = {};
+    if (adapter && ad.Description[0] &&
+        WideCharToMultiByte(CP_UTF8, 0, ad.Description, -1, gpu_utf8, sizeof(gpu_utf8), nullptr, nullptr) > 0) {
+        app::SetGpuName(gpu_utf8);
+    }
     D3D12_COMMAND_QUEUE_DESC qd{};
     qd.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
     dev_->CreateCommandQueue(&qd, IID_PPV_ARGS(&queue_));
@@ -2307,16 +2312,24 @@ void D3D12Backend::UploadGammaRamp() {
 }
 
 void D3D12Backend::BlitFrame(Target& t) {
+    app::SetBackbufferSize(bb_w_, bb_h_);
     uint32_t ar = app::Get().aspect_ratio;
     float w = float(bb_w_);
     float h = float(bb_h_);
     float vw = w, vh = h;
-    if (ar != 2) {
+    float uv[4] = {0, 0, 1, 1};
+    if (ar != 0 && app::IsForce43Overlay()) {
+        float target_aspect = (ar == 1) ? (16.0f / 9.0f) : (w / std::max(h, 1.0f));
+        float hor = std::clamp((4.0f / 3.0f) / target_aspect, 0.40f, 1.0f);
+        uv[0] = (1.0f - hor) * 0.5f;
+        uv[2] = (1.0f + hor) * 0.5f;
+        vw = std::min(w, h * (4.0f / 3.0f));
+        vh = vw * 0.75f;
+    } else if (ar != 2) {
         float aspect = (ar == 0) ? (4.0f / 3.0f) : (16.0f / 9.0f);
         vw = std::min(w, h * aspect);
         vh = vw / aspect;
     }
-    float uv[4] = {0, 0, 1, 1};
     D3D12_VIEWPORT vp{(w - vw) / 2, (h - vh) / 2, vw, vh, 0, 1};
     D3D12_RECT scissor{0, 0, LONG(bb_w_), LONG(bb_h_)};
     cl_->RSSetViewports(1, &vp);
@@ -2423,6 +2436,7 @@ void D3D12Backend::Present(const Surface& front) {
     ReleaseOldTextures();
     ResetFrame();
     if ((presents_ % 120) == 0) shader_cache_.Flush();
+    app::TickForce43Overlay();
     CountFps();
     if (diag::Perf()) LogPerf();
     ApplySettings();

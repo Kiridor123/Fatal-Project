@@ -6,6 +6,7 @@
 #include <fstream>
 #include <map>
 
+#include "app/app.h"
 #include "kernel/disc.h"
 #include "kernel/kernel.h"
 #include "kernel/exports.h"
@@ -199,6 +200,11 @@ void MountDefaults(const std::string& game_dir, const std::string& data_dir) {
         std::error_code ec;
         fs::create_directories(v, ec);
     }
+    {
+        std::error_code ec;
+        fs::path mods_dir = app::ExeDir() / "mods";
+        fs::create_directories(mods_dir, ec);
+    }
     g_links["\\??\\D:"] = "\\Device\\CdRom0";
     const Disc* disc = MountedDisc();
     LOGI("files: D: is %s, hard disk under %s", disc ? disc->Path().string().c_str() : game_dir.c_str(), data_dir.c_str());
@@ -267,8 +273,20 @@ Target Resolve(const std::string& xbox_path, uint32_t root_handle) {
     // no Xbox name holds ':', and fs::path would take "D:" as a host drive
     for (auto& part : parts)
         if (part.find(':') != std::string::npos) return {};
-    if (best->first == kCdRom)
+    if (best->first == kCdRom) {
+        if (!parts.empty()) {
+            fs::path mods_dir = app::ExeDir() / "mods";
+            std::error_code ec;
+            if (fs::is_directory(mods_dir, ec)) {
+                fs::path mod_path = MatchCase(mods_dir, parts);
+                if (fs::is_regular_file(mod_path, ec)) {
+                    LOG_FIRST(100, "mods: override %s -> %s", rest.c_str(), mod_path.string().c_str());
+                    return {mod_path.string()};
+                }
+            }
+        }
         if (const Disc* disc = MountedDisc()) return {{}, true, disc->Find(parts)};
+    }
     return {MatchCase(best->second, parts).string()};
 }
 

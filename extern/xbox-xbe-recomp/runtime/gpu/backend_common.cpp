@@ -577,15 +577,17 @@ void FillAspectScale(const State& s, const Assembled& a, const DrawShaders& sh, 
     float target_aspect = (ar == 1) ? (16.0f / 9.0f) : (float(bb_w) / float(bb_h));
     float hor = std::clamp((4.0f / 3.0f) / target_aspect, 0.40f, 1.0f);
     if (sh.prog || sh.fixed_transform) {
-        // 3D geometry (rooms, characters, ghosts, flashlight): true Hor+ unstretched widescreen/ultrawide!
-        c.zparams[3] = hor;
+        // 3D geometry already uses true native Hor+ projection from sub_000A53E0 (keeping GPU + CPU culling in sync).
+        c.zparams[3] = 1.0f;
     } else {
-        // 2D pretransformed draws: keep full-screen untextured fades, render-target post-process passes,
-        // and full-screen blended screen-filter overlays (film grain, dark vignette/tint) full width so
-        // Hor+ side margins match the center cleanly, while keeping UI, menus, subtitles, and cutscenes unstretched.
+        // 2D pretransformed draws: keep ONLY full-screen fades, render-target post-process passes, and
+        // full-screen blended screen filters (film grain, dark vignette/tint) edge-to-edge, while keeping
+        // partial-width untextured UI quads (like the Pause Menu highlight bar), menus, subtitles, Camera
+        // Obscura housing, Map, and FMVs cleanly centered at 4:3 without stretching or overflowing.
         bool blend = SimpleState(s, kMBlendEnable) != 0;
         bool zwrite = SimpleState(s, kMZWriteEnable) != 0;
-        bool full_effect = !s.textures[0] || stages.rt[0] || (blend && !zwrite && CoversFullScreen(a, size));
+        bool covers = CoversFullScreen(a, size);
+        bool full_effect = stages.rt[0] || (covers && (!s.textures[0] || (blend && !zwrite)));
         if (!full_effect) c.zparams[3] = hor;
     }
 }

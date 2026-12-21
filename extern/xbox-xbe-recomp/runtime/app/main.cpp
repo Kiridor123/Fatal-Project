@@ -257,12 +257,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     std::signal(SIGABRT, [](int) { app::WriteCrashDump(nullptr); });
     timeBeginPeriod(1);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    // Create portable folders alongside FatalProject.exe: config/, saves/, textures/, "textures extracted"/
+    // Create portable folders alongside FatalProject.exe: config/, saves/, textures/, "textures extracted"/, mods/
     std::error_code dir_ec;
     std::filesystem::create_directories(app::ExeDir() / "config", dir_ec);
     std::filesystem::create_directories(app::ExeDir() / "saves", dir_ec);
     std::filesystem::create_directories(app::ExeDir() / "textures", dir_ec);
     std::filesystem::create_directories(app::ExeDir() / "textures extracted", dir_ec);
+    std::filesystem::create_directories(app::ExeDir() / "mods", dir_ec);
 
     // one log a session inside config/
     bool relaunched = std::wcsstr(GetCommandLineW(), L"--relaunched") != nullptr;
@@ -304,7 +305,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    // Keep keyboard/gamepad ImGui navigation disabled during gameplay so holding Xbox X
+    // never opens ImGui's centered NavWindowing overlay box; enabled dynamically when F1 menu is open.
     ImGui_ImplWin32_Init(app::g_hwnd);
 
     input::Init();
