@@ -15,8 +15,8 @@ set(IMGUI_DIR     "${REPO_ROOT}/build/pc/release/_deps/imgui-src")
 set(TOML_DIR      "${REPO_ROOT}/build/pc/release/_deps/tomlplusplus-src/include")
 set(SHADERC_OUT   "${REPO_ROOT}/extern/toolchains/android/shaderc_out")
 
-file(GLOB RECOMP_PARTITIONS "${GEN_GAME}/x86_recomp.*.cpp")
-file(GLOB PATCH_SOURCES     "${PATCHES_DIR}/*.cpp")
+file(GLOB RECOMP_PARTITIONS CONFIGURE_DEPENDS "${GEN_GAME}/x86_recomp.*.cpp")
+file(GLOB PATCH_SOURCES     CONFIGURE_DEPENDS "${PATCHES_DIR}/*.cpp")
 
 add_library(FatalProject SHARED
     # Platform layer (Android lifecycle, JNI, mobile UI)

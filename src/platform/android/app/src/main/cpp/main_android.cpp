@@ -359,6 +359,7 @@ void Load() {
         if (auto v = tbl["audio_output"].value<int64_t>()) g_settings.audio_output = uint32_t(*v);
         if (auto v = tbl["ui_language"].value<int64_t>()) g_settings.ui_language = std::min<uint32_t>(uint32_t(*v), 2u);
         if (auto v = tbl["miku_jp_model"].value<bool>()) g_settings.miku_jp_model = *v;
+        if (auto v = tbl["english_subtitles"].value<bool>()) g_settings.english_subtitles = *v;
 
         auto& mc = pz_android::Config();
         if (auto v = tbl["xbox_language"].value<int64_t>()) mc.xbox_language = uint32_t(*v);
@@ -403,6 +404,7 @@ void Save() {
     tbl.insert_or_assign("audio_output", int64_t(g_settings.audio_output));
     tbl.insert_or_assign("ui_language", int64_t(g_settings.ui_language));
     tbl.insert_or_assign("miku_jp_model", g_settings.miku_jp_model);
+    tbl.insert_or_assign("english_subtitles", g_settings.english_subtitles);
 
     const auto& mc = pz_android::Config();
     tbl.insert_or_assign("xbox_language", int64_t(mc.xbox_language));

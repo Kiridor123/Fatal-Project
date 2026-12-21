@@ -30,7 +30,8 @@ This build is specifically designed and verified for the following **Original Xb
 
 ### Key Features
 
-- **Native 60 FPS** with true unstretched **Hor+ widescreen/fullscreen** (`4:3`, `16:9`, and `Fullscreen`) — native widescreen 3D projection + synced CPU frustum culling (no disappearing doors/objects at screen edges), edge-to-edge film grain & vignette filters, and clean centered `4:3` pillarbox for Camera Obscura and Map overlays.
+- **Native 60 FPS** with true unstretched **Hor+ widescreen/fullscreen** (`4:3`, `16:9`, and `Fullscreen`) — native widescreen 3D projection + synced CPU frustum culling (no disappearing doors/objects at screen edges), edge-to-edge film grain & vignette filters, and full `16:9` / `Fullscreen` expansion for the Camera Obscura frame, Map dark vignette, Title Screen, Pause/Load/Save sliding fusuma doors, Album, Mode Select, and Game Over backgrounds.
+- **Built-in English Subtitles (FMVs & Cutscenes)** on both PC and Android — automatically reconstructed at runtime from your own `Project Zero Europe` disc using the MIT-licensed XOR approach from [karas84/ProjectZeroUndub](https://github.com/karas84/ProjectZeroUndub) (toggleable in settings, enabled by default).
 - **Bilingual UI (`English` / `Español`)** with automatic OS language detection and active GPU adapter display on both PC and Android.
 - **Built-in Japanese Miku 3D Model toggle** (`Western` / `Japanese`) using the original `m000_mikuj` model already present in the Europe disc.
 - **Virtual `mods/` folder** (PC & Android): drop loose files matching the disc layout (e.g. `mods/Media/msg/ig_msg_s.obj` for custom subtitles, FMVs, undub audio, or models) to override the ISO cleanly without modifying it — guest file table sizes are auto-patched at boot.
@@ -77,7 +78,7 @@ This build is specifically designed and verified for the following **Original Xb
 ### License & Third-Party Notices
 
 - This project is released under the **MIT License** — see [LICENSE](LICENSE).
-- Built upon **XboxXBE-Recomp** (MIT License, Copyright © 2026 TGP482) and open-source libraries (`Dear ImGui`, `toml++`, `stb_image`, `SDL3`, `DirectX Shader Compiler`, `Vulkan-Headers`, `shaderc`, `Zydis`, `LLVM`). See [THIRD_PARTY.txt](THIRD_PARTY.txt) and [extern/xbox-xbe-recomp/THIRD_PARTY.txt](extern/xbox-xbe-recomp/THIRD_PARTY.txt) for complete license texts.
+- Built upon **XboxXBE-Recomp** (MIT License, Copyright © 2026 TGP482), English subtitles patch derived from **ProjectZeroUndub** (MIT License, Copyright © 2022 karas84), and open-source libraries (`Dear ImGui`, `toml++`, `stb_image`, `SDL3`, `DirectX Shader Compiler`, `Vulkan-Headers`, `shaderc`, `Zydis`, `LLVM`). See [THIRD_PARTY.txt](THIRD_PARTY.txt) and [extern/xbox-xbe-recomp/THIRD_PARTY.txt](extern/xbox-xbe-recomp/THIRD_PARTY.txt) for complete license texts.
 - Original game trademarks and copyrights belong to their respective owners. No copyrighted game data is distributed here.
 
 ---
@@ -108,7 +109,8 @@ Esta compilación está diseñada y verificada específicamente para la siguient
 
 ### Características Principales
 
-- **60 FPS reales** con soporte **Hor+ sin estiramiento** en `4:3`, `16:9` y `Pantalla Completa` — proyección 3D panorámica nativa con culling de CPU sincronizado (sin puertas ni objetos que desaparezcan en los bordes), filtros de grano/viñeta a pantalla completa y encuadre limpio `4:3` con bandas negras para la Cámara Oscura y el Mapa.
+- **60 FPS reales** con soporte **Hor+ sin estiramiento** en `4:3`, `16:9` y `Pantalla Completa` — proyección 3D panorámica nativa con culling de CPU sincronizado (sin puertas ni objetos que desaparezcan en los bordes), filtros de grano/viñeta a pantalla completa, y expansión completa a `16:9` / `Pantalla Completa` para el marco de la Cámara Oscura, la viñeta oscura del Mapa, la Pantalla de Título, las puertas fusuma de Pausa/Cargar/Guardar, Álbum, Selector de Modo y Game Over.
+- **Subtítulos en Inglés integrados (FMVs y escenas)** en PC y Android — reconstruidos automáticamente en tiempo de ejecución desde tu propia ISO de `Project Zero Europe` usando el método XOR (licencia MIT) de [karas84/ProjectZeroUndub](https://github.com/karas84/ProjectZeroUndub) (activados por defecto y configurables desde el menú).
 - **Interfaz bilingüe (`English` / `Español`)** con detección automática del idioma del sistema y visualización de la GPU real activa en PC y Android.
 - **Selector de modelo 3D de Miku (`Occidental` / `Japonés`)** usando el modelo original `m000_mikuj` ya incluido en el disco Europeo.
 - **Carpeta virtual `mods/`** (PC y Android): coloca archivos sueltos con la misma estructura del disco (ej. `mods/Media/msg/...`, videos FMV, audio undub o modelos) para reemplazar los de la ISO sin modificarla, con ajuste automático de tamaños en la tabla del juego.
@@ -181,5 +183,5 @@ Documentación adicional: [docs/architecture.md](docs/architecture.md), [docs/me
 ### Licencias y Software de Terceros
 
 - Este proyecto se distribuye bajo la **Licencia MIT** — consulta [LICENSE](LICENSE).
-- Basado en **XboxXBE-Recomp** (Licencia MIT, Copyright © 2026 TGP482) y librerías de código abierto (`Dear ImGui`, `toml++`, `stb_image`, `SDL3`, `DirectX Shader Compiler`, `Vulkan-Headers`, `shaderc`, `Zydis`, `LLVM`). Consulta [THIRD_PARTY.txt](THIRD_PARTY.txt) y [extern/xbox-xbe-recomp/THIRD_PARTY.txt](extern/xbox-xbe-recomp/THIRD_PARTY.txt) para los textos completos.
+- Basado en **XboxXBE-Recomp** (Licencia MIT, Copyright © 2026 TGP482), parche de subtítulos en inglés derivado de **ProjectZeroUndub** (Licencia MIT, Copyright © 2022 karas84) y librerías de código abierto (`Dear ImGui`, `toml++`, `stb_image`, `SDL3`, `DirectX Shader Compiler`, `Vulkan-Headers`, `shaderc`, `Zydis`, `LLVM`). Consulta [THIRD_PARTY.txt](THIRD_PARTY.txt) y [extern/xbox-xbe-recomp/THIRD_PARTY.txt](extern/xbox-xbe-recomp/THIRD_PARTY.txt) para los textos completos.
 - Todas las marcas comerciales y derechos de autor del juego original pertenecen a sus respectivos propietarios. Este repositorio no distribuye archivos con copyright del juego.

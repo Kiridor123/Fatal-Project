@@ -565,7 +565,143 @@ bool CoversFullScreen(const Assembled& a, GuestExtent size) {
            y1 >= float(size.h) - kEdgeTolerance;
 }
 
+bool DrawMaxYBelow(const Assembled& a, float limit_y) {
+    if (!a.pretransformed || !a.vertex_count || a.vertex_count > 64 || !(a.regs & 1)) return false;
+    const VertexElement& e = a.elements[0];
+    if (e.format != DXGI_FORMAT_R32G32B32A32_FLOAT && e.format != DXGI_FORMAT_R32G32B32_FLOAT &&
+        e.format != DXGI_FORMAT_R32G32_FLOAT) {
+        return false;
+    }
+    const VertexBuffer& vb = a.buffers[e.buffer];
+    if (!vb.src || !vb.stride || uint64_t(a.vertex_count) * vb.stride > vb.bytes || e.offset + 8 > vb.stride) {
+        return false;
+    }
+    float y1 = -1e9f;
+    for (uint32_t v = 0; v < a.vertex_count; v++) {
+        float xy[2];
+        std::memcpy(xy, vb.src + size_t(v) * vb.stride + e.offset, sizeof(xy));
+        if (!std::isfinite(xy[1])) return false;
+        y1 = std::max(y1, xy[1]);
+    }
+    return y1 <= limit_y;
+}
+
+// Multi-tile 2D overlays & full-screen backgrounds that must expand edge-to-edge in 16:9 / Fullscreen
+// (identical texture content hashes across all 5 PAL languages):
+// - Map screen 4-quadrant dark radial vignette (pl_map)
+// - Camera Obscura ornate border tiles + bottom HUD slots (xb_finder)
+// - Pause / Load / Save / Album / Mode Select sliding fusuma door backgrounds (pl_bgbg, pl_albm_fsm_e, m_slct_fsm_e)
+// - Title screen 11-tile artwork canvas (title_e..s), Game Over & Clear Screen backgrounds
+bool IsWidescreenOverlayTexture(uint64_t h, const Assembled& a) {
+    if (!h) return false;
+    switch (h) {
+        // Map dark radial vignette quadrant (drawn 4x to cover full screen over parchment)
+        case 0x47610632284a1371ULL:
+        // Pause Menu & Load/Save sliding fusuma doors background (pl_bgbg)
+        case 0x5b0a3064b3489306ULL:
+        // Album sliding fusuma doors background (pl_albm_fsm_e)
+        case 0x7335a8f0cc2b11ddULL:
+        // Game Over dark water/petals background (g_over)
+        case 0x3ae401bd7b24373bULL:
+        // Mode Select sliding fusuma doors 11-tile background (m_slct_fsm_e, excludes menu text sheet)
+        case 0xa7202fc3594c68d7ULL:
+        case 0x58401723e26eeeffULL:
+        case 0xe366fc02978c331fULL:
+        case 0x3dc6d76a80b8f2d1ULL:
+        case 0x835196549b253220ULL:
+        case 0xfb945b2033e790afULL:
+        case 0x5375ebba08349bd5ULL:
+        case 0x75a50196ddc697deULL:
+        case 0x854749ed4a31f45eULL:
+        case 0xa9ea956cc9dd5224ULL:
+        case 0xe0d3863f71aba5fdULL:
+        // Title Screen 11-tile artwork canvas (Project ZERO + filmstrip, shared across all PAL languages;
+        // excludes PRESS START / NEW GAME text sheet so prompt text stays unstretched & centered)
+        case 0xe18da33b341b75b7ULL:
+        case 0xaba78762f89ccd6eULL:
+        case 0xcafaea7bc05351ffULL:
+        case 0x3bc4d638a065480cULL:
+        case 0x516860c1ab3c89e6ULL:
+        case 0x7f1b60cb60152162ULL:
+        case 0x9d72090be979e7e5ULL:
+        case 0xd5471651c8a3b06fULL:
+        case 0xdf676ba5f7ffbd77ULL:
+        case 0xe3da1383dfb12ffeULL:
+        case 0xea5372a36e603b23ULL:
+        // Clear Screen 11-tile backgrounds (s_mode_clearbg, s_mode_3rdclearbg_2)
+        case 0x21c0c63184bd3569ULL:
+        case 0x1aeb0ed0c72130edULL:
+        case 0xeb6db0eee8f098caULL:
+        case 0x07763997485e533dULL:
+        case 0x937d59c1f0a4628cULL:
+        case 0xd02bc4f93b789fe0ULL:
+        case 0x3fc0a1be740bd98fULL:
+        case 0x4415f36d13b638baULL:
+        case 0x790ceb9d00346eaeULL:
+        case 0x85b8e1117ee182b1ULL:
+        case 0xa30c0540efc3d948ULL:
+        case 0xc80cf14b3dd33aadULL:
+        case 0x2ef6ca2168f37b78ULL:
+        case 0xc38bcbe39099abb6ULL:
+        case 0x1149351c3c54dff7ULL:
+        case 0x21e492e714c82d7eULL:
+        case 0x5ee28f3edd52d330ULL:
+        case 0xa7e724160f3b2fe4ULL:
+        case 0xb8ac84886b082634ULL:
+        case 0xc6b6cb4d03ab54d3ULL:
+        case 0xccb3ee86797aa55dULL:
+        case 0xf7cdf068a5f403d4ULL:
+        // Camera Obscura ornate border tiles (corners, top/bottom edges, vertical pillars)
+        case 0xe00723fa55c25ab7ULL:
+        case 0x8ea78373389558f6ULL:
+        case 0x905861118d35a978ULL:
+        case 0x52ed216af08c818fULL:
+        case 0x73c3f6e534f78618ULL:
+        case 0xfea7cb0f1be3cb1cULL:
+        case 0x213b86f3766fd277ULL:
+        case 0xf94fd78207cc963bULL:
+        case 0x500ec073bd283a9fULL:
+        // Camera Obscura bottom HUD bar frame & inner trim
+        case 0x2ea69bf13ef2cc05ULL:
+        case 0x319449798a214f95ULL:
+        case 0xc9a09acc51983826ULL:
+        // Camera Obscura frame-mounted slots (film counter digits, Type-14/37/74/90, spirit charge bar)
+        case 0x70a2cc6adb1c9477ULL:
+        case 0xb0bf70ad50d66c37ULL:
+        case 0x583e49863bc422d7ULL:
+        case 0x54eba4f2a038e82dULL:
+        case 0xc3fde08e7deef3d7ULL:
+        case 0x6c362389ec84ecb8ULL:
+        case 0x9675926fe81030faULL:
+        case 0x624dd51f07bf7428ULL:
+        case 0xd4274b831d9d153fULL:
+        case 0x36d76101e8ed7907ULL:
+        case 0xd3ae3aedcd509df4ULL:
+            return true;
+        // Camera Obscura top-center filament slot & glow (expand ONLY when mounted at top of viewfinder;
+        // keep third-person bottom-right filament unstretched!)
+        case 0xe934fa58e9f4149dULL:
+        case 0x39a707d3c43025f2ULL:
+        case 0x64358de44b9bc243ULL:
+        case 0xe3e7f82d4bd78734ULL:
+        case 0x3b91146d54d31f44ULL:
+        case 0xa189021c0de65013ULL:
+        case 0xfe140b505bb56601ULL:
+            return DrawMaxYBelow(a, 160.0f);
+        default:
+            return false;
+    }
+}
+
 }  // namespace
+
+uint64_t TextureContentHash(const TextureDesc& d, const FormatInfo& fi, const uint8_t* guest, const uint32_t* palette) {
+    if (!guest || d.cube || d.depth > 1 || d.linear || fi.depth) return 0;
+    uint32_t shape[3] = {d.format, d.width, d.height};
+    uint64_t key = Hash(guest, LevelSize(d, 0), Hash(shape, sizeof(shape)));
+    if (palette) key = Hash(palette, 256 * 4, key);
+    return key ? key : 1;
+}
 
 void FillAspectScale(const State& s, const Assembled& a, const DrawShaders& sh, const StageInfo& stages,
                      GuestExtent size, uint32_t bb_w, uint32_t bb_h, DrawConstants& c) {
@@ -580,14 +716,15 @@ void FillAspectScale(const State& s, const Assembled& a, const DrawShaders& sh, 
         // 3D geometry already uses true native Hor+ projection from sub_000A53E0 (keeping GPU + CPU culling in sync).
         c.zparams[3] = 1.0f;
     } else {
-        // 2D pretransformed draws: keep ONLY full-screen fades, render-target post-process passes, and
-        // full-screen blended screen filters (film grain, dark vignette/tint) edge-to-edge, while keeping
-        // partial-width untextured UI quads (like the Pause Menu highlight bar), menus, subtitles, Camera
-        // Obscura housing, Map, and FMVs cleanly centered at 4:3 without stretching or overflowing.
+        // 2D pretransformed draws: keep full-screen fades, render-target post-process passes, full-screen blended
+        // screen filters (film grain, vignette), the Map dark radial vignette, and the Camera Obscura outer frame
+        // edge-to-edge in 16:9 / Fullscreen, while keeping menus, Pause Menu highlight bar, subtitles, and reticles
+        // cleanly centered without stretching.
         bool blend = SimpleState(s, kMBlendEnable) != 0;
         bool zwrite = SimpleState(s, kMZWriteEnable) != 0;
         bool covers = CoversFullScreen(a, size);
-        bool full_effect = stages.rt[0] || (covers && (!s.textures[0] || (blend && !zwrite)));
+        bool full_effect = stages.rt[0] || IsWidescreenOverlayTexture(stages.tex_hash[0], a) ||
+                           (covers && (!s.textures[0] || (blend && !zwrite)));
         if (!full_effect) c.zparams[3] = hor;
     }
 }

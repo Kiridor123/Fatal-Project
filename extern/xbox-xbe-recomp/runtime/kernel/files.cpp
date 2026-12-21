@@ -20,6 +20,7 @@ namespace {
 std::mutex g_links_lock;
 std::map<std::string, std::string> g_links;    // upper case "\??\D:" -> "\Device\CdRom0"
 std::map<std::string, fs::path> g_devices;     // upper case device -> host directory
+std::map<std::string, fs::path> g_gen_overrides;  // upper case relative CdRom0 path -> runtime-generated host file
 constexpr char kCdRom[] = "\\DEVICE\\CDROM0";
 
 std::string Upper(std::string s) {
@@ -210,6 +211,49 @@ void MountDefaults(const std::string& game_dir, const std::string& data_dir) {
     LOGI("files: D: is %s, hard disk under %s", disc ? disc->Path().string().c_str() : game_dir.c_str(), data_dir.c_str());
 }
 
+void SetGeneratedOverride(const std::string& rel_xbox_path, const std::string& host_path) {
+    std::string key = Normalize(rel_xbox_path);
+    while (!key.empty() && key.front() == '\\') key.erase(key.begin());
+    std::lock_guard<std::mutex> lock(g_links_lock);
+    if (host_path.empty()) {
+        g_gen_overrides.erase(Upper(key));
+    } else {
+        g_gen_overrides[Upper(key)] = host_path;
+    }
+}
+
+bool ReadCdRomFile(const std::string& rel_path, std::vector<uint8_t>& out) {
+    out.clear();
+    std::string norm = Normalize(rel_path);
+    while (!norm.empty() && norm.front() == '\\') norm.erase(norm.begin());
+    if (const Disc* disc = MountedDisc()) {
+        return disc->Load(norm, out);
+    }
+    fs::path root;
+    {
+        std::lock_guard<std::mutex> lock(g_links_lock);
+        auto it = g_devices.find(kCdRom);
+        if (it == g_devices.end()) return false;
+        root = it->second;
+    }
+    std::vector<std::string> parts;
+    size_t s = 0;
+    while (s < norm.size()) {
+        size_t e = norm.find('\\', s);
+        if (e == std::string::npos) e = norm.size();
+        if (e > s) parts.push_back(norm.substr(s, e - s));
+        s = e + 1;
+    }
+    fs::path host = MatchCase(root, parts);
+    std::ifstream f(host, std::ios::binary | std::ios::ate);
+    if (!f) return false;
+    auto sz = f.tellg();
+    if (sz <= 0) return false;
+    out.resize(size_t(sz));
+    f.seekg(0);
+    return bool(f.read(reinterpret_cast<char*>(out.data()), sz));
+}
+
 bool CreateSymbolicLink(const std::string& link, const std::string& target) {
     std::lock_guard<std::mutex> lock(g_links_lock);
     g_links[Upper(Normalize(link))] = Normalize(target);
@@ -282,6 +326,18 @@ Target Resolve(const std::string& xbox_path, uint32_t root_handle) {
                 if (fs::is_regular_file(mod_path, ec)) {
                     LOG_FIRST(100, "mods: override %s -> %s", rest.c_str(), mod_path.string().c_str());
                     return {mod_path.string()};
+                }
+            }
+            if (!g_gen_overrides.empty()) {
+                std::string rel_key;
+                for (size_t i = 0; i < parts.size(); i++) {
+                    if (i) rel_key += '\\';
+                    rel_key += parts[i];
+                }
+                auto it = g_gen_overrides.find(Upper(rel_key));
+                if (it != g_gen_overrides.end() && fs::is_regular_file(it->second, ec)) {
+                    LOG_FIRST(100, "files: generated override %s -> %s", rel_key.c_str(), it->second.string().c_str());
+                    return {it->second.string()};
                 }
             }
         }

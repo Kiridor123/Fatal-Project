@@ -399,6 +399,7 @@ struct Tex {
     uint64_t palette = 0;  // hash of the colours a P8 texture was decoded with
     Tex* swap = nullptr;        // the texture pack's image drawn in its place
     uint64_t pack_key = 0;      // its pack image is still loading
+    uint64_t content_hash = 0;  // original guest texture content hash (for widescreen UI overlay detection)
     uint32_t pack_gen = 0;      // texturedumper::Generation the key was taken at, 0 after new bytes
 };
 
@@ -2080,6 +2081,7 @@ VkImageView VulkanBackend::BindGuestTexture(const State& s, int stage, const Tex
             g_perf.texups++;
             g_perf.texup_bytes += total;
             tx.sig = sig;
+            tx.content_hash = TextureContentHash(d, fi, p, colours);
             UploadTexture(tx, d, p, colours);
             tx.pack_gen = 0;
         }
@@ -2088,6 +2090,7 @@ VkImageView VulkanBackend::BindGuestTexture(const State& s, int stage, const Tex
     if (tx.pack_key) LatchPackImage(tx);
     const Tex& drawn = tx.swap ? *tx.swap : tx;
     stages.levels[stage] = drawn.levels;
+    stages.tex_hash[stage] = tx.content_hash;
     if (fi.depth) info.shadow = ShadowDepthKind(d.format);
     return drawn.img.view;
 }
@@ -3081,14 +3084,7 @@ void VulkanBackend::BlitFrame(Target& t) {
     float h = float(bb_h_);
     float vw = w, vh = h;
     float uv[4] = {0, 0, 1, 1};
-    if (ar != 0 && app::IsForce43Overlay()) {
-        float target_aspect = (ar == 1) ? (16.0f / 9.0f) : (w / std::max(h, 1.0f));
-        float hor = std::clamp((4.0f / 3.0f) / target_aspect, 0.40f, 1.0f);
-        uv[0] = (1.0f - hor) * 0.5f;
-        uv[2] = (1.0f + hor) * 0.5f;
-        vw = std::min(w, h * (4.0f / 3.0f));
-        vh = vw * 0.75f;
-    } else if (ar != 2) {
+    if (ar != 2) {
         float aspect = (ar == 0) ? (4.0f / 3.0f) : (16.0f / 9.0f);
         vw = std::min(w, h * aspect);
         vh = vw / aspect;

@@ -44,6 +44,10 @@ It builds upon and bundles/uses the following open-source projects:
 10. LLVM / Clang / LLD (optional build toolchain)
     - License: Apache License 2.0 with LLVM Exception (see extern/xbox-xbe-recomp/tools/LLVM-LICENSE.txt)
 
+11. ProjectZeroUndub (English Subtitles XOR patch & PAL EU font encoding)
+    - Copyright (c) 2022 karas84 (https://github.com/karas84/ProjectZeroUndub)
+    - License: MIT License
+
 Legal Disclaimer
 ----------------
 This project is an independent static recompilation runtime and contains NO copyrighted

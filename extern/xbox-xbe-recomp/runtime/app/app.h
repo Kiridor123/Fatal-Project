@@ -39,6 +39,7 @@ struct Settings {
     uint32_t audio_output = 0;         // audio::kOutputAuto, Stereo, Surround or Mono
     uint32_t ui_language = 0;          // 0 Auto (OS language), 1 English, 2 Spanish
     bool miku_jp_model = false;        // true = use built-in Japanese Miku 3D model (m000_mikuj)
+    bool english_subtitles = true;     // true = built-in English subtitles (karas84/ProjectZeroUndub)
     std::string join_ip;               // co-op: a host past the LAN the system link search also asks
 };
 

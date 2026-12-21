@@ -548,10 +548,10 @@ void OnUi(double fps) {
                 changed = true;
             }
 
-            const char* langs_en[] = {"English (no original subs)", "Espanol (subtitles)",
+            const char* langs_en[] = {"English (subtitles)", "Espanol (subtitles)",
                                       "Francais (subtitles)", "Deutsch (subtitles)",
                                       "Italiano (subtitles)"};
-            const char* langs_es[] = {"English (sin subtitulos orig.)", "Espanol (con subtitulos)",
+            const char* langs_es[] = {"English (con subtitulos)", "Espanol (con subtitulos)",
                                       "Francais (con subtitulos)", "Deutsch (con subtitulos)",
                                       "Italiano (con subtitulos)"};
             const uint32_t lang_vals[] = {1, 5, 4, 3, 6};
@@ -568,10 +568,15 @@ void OnUi(double fps) {
                 g_lang_restart_notice = true;
                 changed = true;
             }
+            if (ImGui::Checkbox(T("English Subtitles (FMV & Cutscenes)", "Subtitulos en Ingles (FMV y Escenas)"),
+                                &s.english_subtitles)) {
+                g_lang_restart_notice = true;
+                changed = true;
+            }
             if (g_lang_restart_notice) {
                 ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "%s",
-                                   T("Restart the game to apply the new language.",
-                                     "Reinicia el juego para aplicar el nuevo idioma."));
+                                   T("Restart the game to apply language/subtitle changes.",
+                                     "Reinicia el juego para aplicar cambios de idioma/subtitulos."));
             }
 
             const char* miku_models_en[] = {"Western (Default)", "Japanese (Original)"};

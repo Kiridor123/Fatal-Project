@@ -90,6 +90,7 @@ void Load() {
     s.audio_output = std::min(t["audio_output"].value_or(s.audio_output), audio::kOutputMono);
     s.ui_language = std::min(t["ui_language"].value_or(s.ui_language), 2u);
     s.miku_jp_model = t["miku_jp_model"].value_or(s.miku_jp_model);
+    s.english_subtitles = t["english_subtitles"].value_or(s.english_subtitles);
     for (const Option& o : kGame.options) {
         if (o.flag) *o.flag = t[o.key].value_or(*o.flag);
         else *o.value = t[o.key].value_or(*o.value);
@@ -117,7 +118,8 @@ toml::table Table() {
                   {"join_ip", s.join_ip},
                   {"audio_output", int64_t(s.audio_output)},
                   {"ui_language", int64_t(s.ui_language)},
-                  {"miku_jp_model", s.miku_jp_model}};
+                  {"miku_jp_model", s.miku_jp_model},
+                  {"english_subtitles", s.english_subtitles}};
     for (const Option& o : kGame.options) {
         if (o.flag) t.insert(o.key, *o.flag);
         else t.insert(o.key, int64_t(*o.value));

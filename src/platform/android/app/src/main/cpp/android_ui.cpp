@@ -87,7 +87,7 @@ struct LangOption {
     const char* label_es;
 };
 constexpr LangOption kLanguages[] = {
-    {1, "English (no original subs)", "English (sin subtitulos orig.)"},
+    {1, "English (Subtitles ON)", "English (Subtitulos ON)"},
     {5, "Espanol (Subtitles ON)", "Espanol (Subtitulos ON)"},
     {4, "Francais (Subtitles ON)", "Francais (Subtitulos ON)"},
     {3, "Deutsch (Subtitles ON)", "Deutsch (Subtitulos ON)"},
@@ -792,6 +792,11 @@ void RenderAndroidUi(uint32_t surface_w, uint32_t surface_h) {
                             }
                         }
                         ImGui::EndCombo();
+                    }
+
+                    if (ImGui::Checkbox(T("English Subtitles (restart)", "Subtitulos en Ingles (reiniciar)"),
+                                        &set.english_subtitles)) {
+                        app::Save();
                     }
 
                     const char* miku_en[] = {"Western (Default)", "Japanese (Original)"};

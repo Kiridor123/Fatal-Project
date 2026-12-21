@@ -174,6 +174,7 @@ struct StageInfo {
     bool rt[4] = {};            // stage samples a render target
     float k[4] = {1, 1, 1, 1};  // Extension::Sample's k
     float wide[4] = {};         // host texels per console texel of a target read into a smaller one, 0 otherwise
+    uint64_t tex_hash[4] = {};  // original guest texture content hash (matches texturedumper::Key)
 };
 
 // a smaller depth surface's console size, above the address bits
@@ -280,6 +281,7 @@ void FillDepthConstants(const State& s, const DrawShaders& sh, const PsoKey& k, 
 // Hor+ unstretched widescreen/fullscreen X-scale stored in zparams.w
 void FillAspectScale(const State& s, const Assembled& a, const DrawShaders& sh, const StageInfo& stages,
                      GuestExtent size, uint32_t bb_w, uint32_t bb_h, DrawConstants& c);
+uint64_t TextureContentHash(const TextureDesc& d, const FormatInfo& fi, const uint8_t* guest, const uint32_t* palette);
 // target_scale: host pixels per console pixel of the bound target
 float RenderTargetShift(const State& s, const DrawShaders& sh, float target_scale);
 // rt_shift: RenderTargetShift, for the stages that read a target

@@ -95,7 +95,6 @@ bool Boot(std::vector<uint8_t> xbe, const std::string& xbe_name, const std::stri
         std::memcpy(g_base + s.va, img.file.data() + s.raw, std::min(s.rsize, s.vsize));
         W32(sec_hdr + uint32_t(i) * 56 + 0x18, 1);
     }
-    if (app::kGame.loaded) app::kGame.loaded();
 
     InitKernelData();
     dispatch::Init();
@@ -109,6 +108,7 @@ bool Boot(std::vector<uint8_t> xbe, const std::string& xbe_name, const std::stri
     }
 
     MountDefaults(game_dir, data_dir);
+    if (app::kGame.loaded) app::kGame.loaded();
 
     g_launch_file = data_dir + "/launch.bin";
     std::ifstream lf(g_launch_file, std::ios::binary);
